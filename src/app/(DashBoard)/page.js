@@ -12,6 +12,7 @@ export default function Home() {
     .then((res) => allowedIds(res.results))
   );
   const bestFilm = trendigAllDay.shift();
+
   const startWatch = use(prisma.startWatch.findMany())
   console.log("startWatch", startWatch);
   return (
