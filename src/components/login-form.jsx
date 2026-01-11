@@ -55,7 +55,6 @@ export function LoginForm({
                   </svg>
                   Login with Google
                 </Button>
-
               </form>
             </div>
           </div>

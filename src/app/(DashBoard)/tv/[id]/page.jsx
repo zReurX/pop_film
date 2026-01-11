@@ -1,4 +1,4 @@
-import HeroInfo from "@/components/HeroInfo/HeroInfo";
+import HeroInfo from "@/components/HeroInfo";
 import Swiper from "@/components/Swiper";
 import allowedIds from "@/lib/allowedIds";
 import tmdb from "@/lib/tmdb";

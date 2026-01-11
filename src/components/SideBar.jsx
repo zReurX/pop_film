@@ -37,7 +37,7 @@ function SideBar() {
         <SidebarMenu>
           {links.map((link, index) => (
             <SidebarMenuItem key={index}>
-              <SidebarMenuButton onClick={() => toggleSidebar()} asChild>
+              <SidebarMenuButton onClick={toggleSidebar} asChild>
                 <Link href={link.path}>
                   {link.name}
                 </Link>

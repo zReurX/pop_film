@@ -7,6 +7,11 @@ export async function GET(request, { params }) {
   const buffer = await response.arrayBuffer();
 
   const headers = new Headers();
+
+  // *** AGGIUNTA FONDAMENTALE PER IL PROXY ***
+  // Permette al browser di accedere alla risorsa proxyzzata.
+  headers.append("Access-Control-Allow-Origin", "*");
+  
   if (response.headers.get("Content-Type"))
     headers.append("Content-Type", response.headers.get("Content-Type"));
   if (response.headers.get("Content-Length"))

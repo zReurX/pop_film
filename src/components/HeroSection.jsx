@@ -4,8 +4,6 @@ import { FaPlay } from "react-icons/fa";
 import { IoIosInformationCircleOutline } from "react-icons/io";
 import Link from 'next/link';
 
-
-
 function HeroSection({ movie }) {
   if (!movie?.backdrop_path) return null
 
