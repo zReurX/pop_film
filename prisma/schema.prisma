@@ -19,14 +19,15 @@ model User {
   email         String?         @unique
   emailVerified DateTime?
   image         String?
+  passwordHash  String?
   accounts      Account[]
   sessions      Session[]
-  // Optional for WebAuthn support
   Authenticator Authenticator[]
 
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
-  StartWatch StartWatch[]
+  // Rimosso StartWatch perché non era definito nel file originale.
+  continueWatching ContinueWatching[]
 }
 
 model Account {
@@ -70,7 +71,6 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
-// Optional for WebAuthn support
 model Authenticator {
   credentialID         String  @unique
   userId               String
@@ -86,15 +86,20 @@ model Authenticator {
   @@id([userId, credentialID])
 }
 
-model StartWatch {
-  startWatchId String @id @default(cuid())
-  userId       String
-  tmdbId       Int
-  seasonId     Int?
-  episodeId    Int?
-  currentTime  Int
+model ContinueWatching {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  tmdbId     String
+  isSeries   Boolean
+  season     Int?     // null per movie
+  episode    Int?     // null per movie
+  progress   Float    @default(0) // secondi visti
+  duration   Float?   // durata totale in secondi, opzionale
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, startWatchId])
+  @@unique([userId, tmdbId])
+  @@index([userId])
 }
