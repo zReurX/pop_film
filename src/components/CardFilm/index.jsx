@@ -15,14 +15,17 @@ import { IoIosArrowDropdownCircle, IoIosCloseCircle } from 'react-icons/io';
 import { LuCirclePlus } from 'react-icons/lu';
 import ButtonCard from './ButtonCard';
 import { useMediaQuery } from 'usehooks-ts';
+import { tmdbImageUrl } from '@/lib/tmdbImage';
 
 export default function CardFilm({ media }) {
   // Unifica titolo e date
   const title = media.title ?? media.name;
   const rawDate = media.release_date ?? media.first_air_date ?? '';
   const year = rawDate ? new Date(rawDate).getFullYear() : '';
-  if (!media.poster_path) return null
-  const imgUrl = `https://image.tmdb.org/t/p/w342${media.poster_path}`;
+  if (!media.poster_path) return null;
+
+  const imgUrl = tmdbImageUrl(media.poster_path, 'w342');
+  if (!imgUrl) return null;
 
   // Determina il tipo: priorità a media_type, fallback alla presenza di first_air_date
   const type = media.media_type
@@ -40,17 +43,17 @@ export default function CardFilm({ media }) {
   const cardRef = useRef(null);
 
   const handleMouseEnter = () => {
-    const rect = cardRef.current.getBoundingClientRect()
-    let origin = "center"
-    const threshold = 200 // distanza dal bordo in px 
+    const rect = cardRef.current.getBoundingClientRect();
+    let origin = "center";
+    const threshold = 200; // distanza dal bordo in px 
     if (rect.left < threshold) {
-      origin = "left"
+      origin = "left";
     }
     else if (window.innerWidth - rect.right < threshold) {
-      origin = "right"
+      origin = "right";
     }
-    cardRef.current.style.transformOrigin = origin
-  }
+    cardRef.current.style.transformOrigin = origin;
+  };
 
   // Versione mobile con Drawer
   if (isMobile) return (
@@ -86,14 +89,13 @@ export default function CardFilm({ media }) {
         </DrawerFooter>
       </DrawerContent>
     </Drawer>
-  )
+  );
 
   // Versione desktop
   return (
     <div ref={cardRef} className='group relative transform transition-transform duration-300 hover:scale-105 hover:z-10'>
       <Link href={detailHref}>
         <div
-
           onMouseEnter={handleMouseEnter}
           style={{ backgroundImage: `url(${imgUrl})` }}
           className="h-[300px] rounded-2xl group-hover:rounded-b-none bg-center bg-cover relative "

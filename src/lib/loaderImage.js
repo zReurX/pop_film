@@ -1,4 +1,5 @@
-export default function loaderImage({src}) {
-    const baseUrl = 'https://image.tmdb.org/t/p/w342'
-    return `${baseUrl}${src}`
+import { tmdbImageUrl } from './tmdbImage';
+
+export default function loaderImage({ src }) {
+  return tmdbImageUrl(src, 'w342');
 }

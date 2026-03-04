@@ -1,16 +1,18 @@
-import Image from 'next/image'
+import Image from 'next/image';
 import { FaPlay } from "react-icons/fa";
 import { AspectRatio } from '../ui/aspect-ratio';
 import Link from 'next/link';
-
+import { tmdbImageUrl } from '@/lib/tmdbImage';
 
 function CardEpisode({ ep }) {
+  const stillUrl = tmdbImageUrl(ep?.still_path, 'original');
+
   return (
     <Link href={`/watch/${ep?.show_id}/${ep?.season_number}/${ep?.episode_number}`}>
       <AspectRatio ratio={16 / 9} className='group relative'>
-        {ep.still_path && (
+        {stillUrl && (
           <Image
-            src={`https://image.tmdb.org/t/p/original${ep.still_path}`}
+            src={stillUrl}
             alt={ep.name}
             className='rounded-md'
             priority={true}
@@ -20,7 +22,7 @@ function CardEpisode({ ep }) {
         )}
         <h3 className='absolute bottom-2 left-2 text-2xl '>{ep?.episode_number}</h3>
         <div className='hidden absolute top-0 bottom-0 left-0 right-0  group-hover:flex items-center justify-center'>
-          <FaPlay></FaPlay>
+          <FaPlay />
         </div>
       </AspectRatio>
       <div className="p-3 flex flex-col justify-between">
@@ -32,8 +34,7 @@ function CardEpisode({ ep }) {
         </p>
       </div>
     </Link>
-  )
+  );
 }
 
-export default CardEpisode
-
+export default CardEpisode;

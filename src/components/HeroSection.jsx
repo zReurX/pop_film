@@ -1,18 +1,21 @@
-import React from 'react'
-import { Button } from './ui/button'
+import React from 'react';
+import { Button } from './ui/button';
 import { FaPlay } from "react-icons/fa";
 import { IoIosInformationCircleOutline } from "react-icons/io";
 import Link from 'next/link';
+import { tmdbImageUrl } from '@/lib/tmdbImage';
 
 function HeroSection({ movie }) {
-  if (!movie?.backdrop_path) return null
-
-  const path = `https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`
+  const backdropUrl = tmdbImageUrl(movie?.backdrop_path, 'w1280');
+  if (!backdropUrl) return null;
 
   return (
-    <div style={{
-      backgroundImage: `url(${path})`
-    }} className='h-96 bg-center rounded-md bg-cover relative'>
+    <div
+      style={{
+        backgroundImage: `url(${backdropUrl})`,
+      }}
+      className='h-96 bg-center rounded-md bg-cover relative'
+    >
       <div className='bg-hero-section inset-0 absolute p-8 flex items-center '>
         <div className='max-w-[400px] space-y-3 '>
           <h2 className='text-2xl md:text-4xl font-bold text-accent-foreground'>{movie?.title ?? movie?.name}</h2>
@@ -32,7 +35,7 @@ function HeroSection({ movie }) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default HeroSection
+export default HeroSection;
