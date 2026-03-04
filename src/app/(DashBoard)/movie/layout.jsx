@@ -1,23 +1,46 @@
 import Swiper from "@/components/Swiper";
 import allowedIds from "@/lib/allowedIds";
 import tmdb from "@/lib/tmdb";
-import { use } from "react";
 
-function layout({ children }) {
-  // Generi
-  const { genres } = use(tmdb.genres.movies({ language: "it-IT" }));
-  // Fetch di films By Genre
-  const filmsByGenres = genres.map((genre) => {
-    return {
-      id: genre.id,
-      label: genre.name,
-      results: use(
-        tmdb.discover
-          .movie({ with_genres: genre.id, language: "it-IT" })
-          .then((res) => allowedIds(res.results, "movie"))
-      ),
-    };
-  });
+async function getMoviesByGenres() {
+  const { genres } = await tmdb.genres.movies({ language: "it-IT" });
+
+  const results = await Promise.all(
+    genres.map(async (genre) => {
+      try {
+        const res = await tmdb.discover.movie({
+          with_genres: genre.id,
+          language: "it-IT",
+        });
+        const filtered = await allowedIds(res.results, "movie");
+
+        return {
+          id: genre.id,
+          label: genre.name,
+          results: filtered,
+        };
+      } catch (error) {
+        console.error(
+          "Error fetching movies for genre",
+          genre?.id,
+          genre?.name,
+          error
+        );
+        return {
+          id: genre.id,
+          label: genre.name,
+          results: [],
+        };
+      }
+    })
+  );
+
+  return results;
+}
+
+async function Layout({ children }) {
+  const filmsByGenres = await getMoviesByGenres();
+
   return (
     <>
       {children}
@@ -35,4 +58,4 @@ function layout({ children }) {
   );
 }
 
-export default layout;
+export default Layout;

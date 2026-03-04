@@ -8,7 +8,7 @@ function BackLink() {
     const router = useRouter()
     return (
         <Button onClick={() => router.back()}
-            className="fixed z-50 cursor-pointer top-2 left-2 text-4xl">
+            className="fixed z-50 cursor-pointer top-6 left-6 text-4xl">
             <IoMdArrowRoundBack />
         </Button>
     )

@@ -1,48 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  CommandDialog,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CommandDialog, CommandInput } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { FaSearch } from "react-icons/fa";
-/* // Controllo se ci sono dei parametri e si aggiorna la pagina
-// Query di ricerca
-// Loading state
-const [loading, setLoading] = useState(false);
-// Rounter
-
-// Flag per saltare la push al primo mount
-const isFirstRun = useRef(true);
-
-useEffect(() => {
-  if (isFirstRun.current) {
-    isFirstRun.current = false;
-    return;
-    }
-    const delay = setTimeout(async () => {
-      if (query.trim()) {
-        setLoading(true);
-        updateSearchState(query);
-        setLoading(false);
-        router.replace(`/search?q=${encodeURIComponent(query)}`);
-        } else {
-          setResults([]);
-      }
-      }, 400);
-      // cleanup del debounce su unmount
-      return () => clearTimeout(delay);
-      }, [query, router]);
-      */
 
 function SearchBar() {
   const [open, setOpen] = useState(false);
   const searchParams = useSearchParams();
   const { replace } = useRouter();
+  const debounceRef = useRef(null);
 
   const handleChange = (e) => {
     const q = e.target.value;
@@ -55,10 +23,24 @@ function SearchBar() {
       return replace("/")
     }
 
-    // Always navigate to the canonical /search path with the query string
     const newPath =  `/search?${params.toString() || ""}`;
-    replace(newPath);
+
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    debounceRef.current = setTimeout(() => {
+      replace(newPath);
+    }, 400);
   };
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, []);
 
   // Apre la search bar con cmd+k o ctrl+k
   useEffect(() => {
@@ -91,7 +73,6 @@ function SearchBar() {
         </Button>
       </div>
       <CommandDialog open={open} onOpenChange={setOpen}>
-        {/* Usa CommandInput ma passa onChange e value per comportamento controllato */}
         <CommandInput
           autoFocus
           onChange={handleChange}
