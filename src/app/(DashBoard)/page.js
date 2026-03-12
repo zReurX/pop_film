@@ -61,9 +61,9 @@ export default async function Home() {
         </section>
 
         {/* Infinite Scroll Section - Esplorazione Libera */}
-        {/* <section className="pt-8 border-t border-white/5">
+        <section className="pt-8 border-t border-white/5">
           <MovieInfiniteScroll initialMovies={popularMoviesFiltered.slice(0, 12)} />
-        </section> */}
+        </section>
       </div>
     </main>
   );
