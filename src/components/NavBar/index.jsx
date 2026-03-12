@@ -19,8 +19,8 @@ async function NavBar() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
-      <NavigationMenu className="max-xl:px-6">
+    <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
+      <NavigationMenu>
         {/* Left Section: Sidebar Trigger & Logo */}
         <div className="flex items-center gap-3">
           <SidebarTrigger className="md:hidden" />

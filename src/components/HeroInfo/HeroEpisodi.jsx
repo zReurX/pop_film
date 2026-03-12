@@ -12,46 +12,64 @@ import {
 import Swiper from "../Swiper";
 
 function HeroEpisodi({ seasons, episodes }) {
-  console.log(seasons)
-  seasons = seasons.filter((s) => s.season_number !== 0);
-  const [selected, setSelected] = useState(seasons[0].season_number);
+  // Filtriamo le stagioni valide (escludendo speciali se necessario o date future)
+  const validSeasons = useMemo(() => 
+    seasons?.filter((s) => s.season_number !== 0) || [], 
+  [seasons]);
+
+  const [selected, setSelected] = useState(validSeasons[0]?.season_number || 1);
   const dateNow = new Date().toISOString().split("T")[0];
-  episodes = Object.fromEntries(
-    Object.entries(episodes).map(([key, value]) => [
-      key,
-      value.filter((e) => e.air_date < dateNow),
-    ])
-  );
+
+  // Filtriamo gli episodi per data (solo quelli già usciti)
+  const availableEpisodes = useMemo(() => {
+    const filtered = {};
+    Object.entries(episodes || {}).forEach(([key, value]) => {
+      filtered[key] = value.filter((e) => e.air_date <= dateNow);
+    });
+    return filtered;
+  }, [episodes, dateNow]);
+
+  if (validSeasons.length === 0) return null;
 
   return (
-    <div className="w-full">
-      <div className="w-full flex justify-end mb-2">
+    <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <h2 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter">
+          Stagione {selected}
+        </h2>
+        
         <Select
           value={selected.toString()}
           onValueChange={(val) => setSelected(Number(val))}
         >
-          <SelectTrigger className="w-[220px]">
-            <SelectValue placeholder="Seleziona stagione" />
+          <SelectTrigger className="w-full sm:w-[280px] bg-white/5 border-white/10 rounded-full h-12 px-6 font-bold">
+            <SelectValue placeholder="Scegli una stagione" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-background/95 backdrop-blur-xl border-white/10 rounded-2xl">
             <SelectGroup>
-              {seasons.map(
-                (s) =>
-                  episodes[s.season_number].length > 0 && s.air_date <= dateNow && (
-                    <SelectItem
-                      key={s.season_number}
-                      value={s.season_number.toString()}
-                    >
-                      {s.name} ({episodes[s.season_number].length})
-                    </SelectItem>
-                  )
-              )}
+              {validSeasons.map((s) => {
+                const count = availableEpisodes[s.season_number]?.length || 0;
+                if (count === 0) return null;
+                return (
+                  <SelectItem
+                    key={s.id || s.season_number}
+                    value={s.season_number.toString()}
+                    className="font-medium focus:bg-primary focus:text-primary-foreground rounded-lg"
+                  >
+                    {s.name} ({count} Episodi)
+                  </SelectItem>
+                );
+              })}
             </SelectGroup>
           </SelectContent>
         </Select>
       </div>
 
-      <Swiper film={false}>{episodes[selected]}</Swiper>
+      <div className="relative group">
+        <Swiper film={false}>
+          {availableEpisodes[selected] || []}
+        </Swiper>
+      </div>
     </div>
   );
 }

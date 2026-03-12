@@ -9,7 +9,7 @@ import Footer from "@/components/Footer";
 /* <div className="flex min-h-screen w-full">  */
 function DashboardLayout({ children }) {
   return (
-    <div className="w-screen">
+    <div className="w-full">
       <SideBar />
       {/* <div className="flex-1 flex flex-col overflow-hidden"> */}
       <NavBar />

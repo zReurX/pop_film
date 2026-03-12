@@ -8,7 +8,7 @@ import HeroEpisodi from "./HeroEpisodi";
 import { tmdbImageUrl } from "@/lib/tmdbImage";
 
 // Pick del contenuto senza side-effect
-function RenderContet({ active, movie, seasons, episodes }) {
+function RenderContent({ active, movie, seasons, episodes }) {
   switch (active) {
     case "Panoramica":
       return <HeroPanoramica movie={movie} />;
@@ -25,24 +25,40 @@ function HeroInfo({ movie, seasons = null, episodes = null }) {
   const [active, setActive] = useState("Panoramica");
 
   const links = ["Panoramica", "Dettagli"];
-  if (seasons) links.push("Episodi");
+  if (seasons?.length > 0) links.push("Episodi");
 
-  const path = tmdbImageUrl(movie?.backdrop_path, "w1280");
+  const backdropUrl = tmdbImageUrl(movie?.backdrop_path, "w1280");
 
   return (
-    <div
-      className={` relative ${active === "Panoramica" ? "bg-gradient-to-r from-white dark:from-black from-25% lg:from-40% via-transparent to-transparent" : ""}`}
-    >
-      {path && (
-        <div className={`md:absolute -z-10 right-0 rounded-md overflow-hidden`}>
-          <Image width={768} height={400} src={path} alt="BackDrop Image" />
-        </div>
+    <div className="relative min-h-[600px] md:min-h-[700px] w-full overflow-hidden rounded-3xl bg-background border border-white/5 shadow-2xl transition-all duration-500">
+      {/* Background with intelligent mask */}
+      {backdropUrl && (
+        <>
+          <div 
+            className="absolute inset-0 bg-center bg-cover transition-all duration-1000 scale-105"
+            style={{ backgroundImage: `url(${backdropUrl})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/95 to-transparent md:via-background/60" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
+        </>
       )}
 
-      <div className="flex-col-reverse md:flex-row p-2 md:p-8 md:min-h-[432px] flex items-center">
-        <RenderContet active={active} movie={movie} seasons={seasons} episodes={episodes} />
+      {/* Content Container */}
+      <div className="relative z-10 flex flex-col-reverse md:flex-row p-6 md:p-16 gap-10 md:items-center min-h-[600px] md:min-h-[700px]">
+        {/* Main Content Area - min-w-0 and overflow-hidden prevent Swiper breakout */}
+        <div className="flex-1 min-w-0 overflow-hidden animate-in fade-in slide-in-from-left-6 duration-700">
+          <RenderContent 
+            active={active} 
+            movie={movie} 
+            seasons={seasons} 
+            episodes={episodes} 
+          />
+        </div>
 
-        <HeroNav links={links} active={active} setActive={setActive} />
+        {/* Navigation Tabs - Accessible at the top on Mobile, side on Desktop */}
+        <div className="w-full md:w-64 flex-shrink-0 animate-in fade-in slide-in-from-right-6 duration-700 border-b md:border-b-0 md:border-l border-white/10 pb-6 md:pb-0 md:pl-8">
+          <HeroNav links={links} active={active} setActive={setActive} />
+        </div>
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ function Swiper({
   title = null,
   spaceBetween = 12,
   film = true,
+  overflow = "hidden", // Default to hidden for safer containment
   children,
 }) {
   return (
@@ -25,7 +26,7 @@ function Swiper({
       {title && <h2 className="font-bold text-2xl mb-2">{title}</h2>}
       <SwiperBase
         style={{
-          overflow: "visible",
+          overflow: overflow,
         }}
         modules={[Navigation, FreeMode, A11y, Virtual]}
         spaceBetween={spaceBetween}
