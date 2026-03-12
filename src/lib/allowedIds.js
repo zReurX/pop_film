@@ -1,100 +1,75 @@
-const CACHE_TTL_MS = 5 * 60 * 1000;
+import { unstable_cache } from "next/cache";
 
-let movieCache = {
-  ids: null,
-  expiresAt: 0,
+/**
+ * Fetch generic IDS from internal API and cache them.
+ * Returning an array because Sets are not serializable by unstable_cache.
+ */
+const fetchVixIds = async (type) => {
+  const res = await fetch(`https://vixsrc.to/api/list/${type}?lang=it`);
+  if (!res.ok) throw new Error(`vixsrc ${type} list error: ${res.status}`);
+  const data = await res.json();
+  // Return plain array for serialization
+  return data.map((item) => item.tmdb_id);
 };
 
-let tvCache = {
-  ids: null,
-  expiresAt: 0,
-};
+/**
+ * Cached version of the fetching logic.
+ * Changed tags to v2 to force a refresh from the previous corrupted cache (which stored non-iterable Sets as {}).
+ */
+const getCachedMovieIds = unstable_cache(
+  async () => fetchVixIds("movie"),
+  ["vix-movie-ids-v2"],
+  { revalidate: 3600 }
+);
 
-async function loadMovieIds() {
-  const now = Date.now();
-  if (movieCache.ids && movieCache.expiresAt > now) {
-    return movieCache.ids;
-  }
+const getCachedTvIds = unstable_cache(
+  async () => fetchVixIds("tv"),
+  ["vix-tv-ids-v2"],
+  { revalidate: 3600 }
+);
 
-  const res = await fetch("https://vixsrc.to/api/list/movie?lang=it");
-  if (!res.ok) {
-    throw new Error(`vixsrc movie list error: ${res.status}`);
-  }
-  const films = await res.json();
-  const ids = new Set(films.map((item) => item.tmdb_id));
+/**
+ * Filters an array of TMDB results based on available IDs in the external provider.
+ * 
+ * @template T
+ * @param {T[]} array - The array of TMDB results
+ * @param {"movie" | "tv" | null} fallbackMediaType - Fallback type if media_type is missing
+ * @returns {Promise<T[]>} - Filtered array
+ */
+export default async function allowedIds(array, fallbackMediaType = null) {
+  if (!Array.isArray(array) || array.length === 0) return [];
 
-  movieCache = {
-    ids,
-    expiresAt: now + CACHE_TTL_MS,
-  };
+  const needMovie = fallbackMediaType === "movie" || array.some(i => i.media_type === "movie" || (!i.media_type && fallbackMediaType === "movie"));
+  const needTv = fallbackMediaType === "tv" || array.some(i => i.media_type === "tv" || (!i.media_type && fallbackMediaType === "tv"));
 
-  return ids;
-}
+  // Fetch arrays from cache
+  const [movieArray, tvArray] = await Promise.all([
+    needMovie ? getCachedMovieIds().catch(() => null) : Promise.resolve(null),
+    needTv ? getCachedTvIds().catch(() => null) : Promise.resolve(null)
+  ]);
 
-async function loadTvIds() {
-  const now = Date.now();
-  if (tvCache.ids && tvCache.expiresAt > now) {
-    return tvCache.ids;
-  }
+  // Re-hydrate Sets for fast lookup. 
+  // Added safe check Array.isArray to avoid corrupted cache issues.
+  const movieIds = Array.isArray(movieArray) ? new Set(movieArray) : null;
+  const tvIds = Array.isArray(tvArray) ? new Set(tvArray) : null;
 
-  const res = await fetch("https://vixsrc.to/api/list/tv?lang=it");
-  if (!res.ok) {
-    throw new Error(`vixsrc tv list error: ${res.status}`);
-  }
-  const tvs = await res.json();
-  const ids = new Set(tvs.map((item) => item.tmdb_id));
-
-  tvCache = {
-    ids,
-    expiresAt: now + CACHE_TTL_MS,
-  };
-
-  return ids;
-}
-
-export default async function allowedIds(array, mediaType = null) {
-  if (!Array.isArray(array) || array.length === 0) {
-    return [];
-  }
-
-  let needMovie = false;
-  let needTv = false;
-
-  if (mediaType) {
-    if (mediaType === "movie") needMovie = true;
-    if (mediaType === "tv") needTv = true;
-  } else {
-    for (const item of array) {
-      const type = item?.media_type;
-      if (type === "movie") needMovie = true;
-      if (type === "tv") needTv = true;
-      if (needMovie && needTv) break;
-    }
-  }
-
-  let movieIds = null;
-  let tvIds = null;
-
-  try {
-    if (needMovie) {
-      movieIds = await loadMovieIds();
-    }
-    if (needTv) {
-      tvIds = await loadTvIds();
-    }
-  } catch (error) {
-    console.error("allowedIds vixsrc error, returning original array:", error);
-    return array;
+  // If we needed them but they failed/corrupted, we can decide strategy. 
+  // Here we return the original array to avoid a blank page.
+  if ((needMovie && !movieIds) || (needTv && !tvIds)) {
+    console.warn("allowedIds: Cache missing or corrupted, returning original array.");
+    // return array; // Option A: return everything
   }
 
   return array.filter((item) => {
-    const type = item?.media_type ?? mediaType;
+    const type = item?.media_type || fallbackMediaType;
+    
     if (type === "movie") {
       return movieIds ? movieIds.has(item.id) : true;
     }
     if (type === "tv") {
       return tvIds ? tvIds.has(item.id) : true;
     }
+    
     return false;
   });
 }

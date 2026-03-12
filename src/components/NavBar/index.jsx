@@ -12,7 +12,6 @@ import UserAvatar from "./UserAvatar";
 import { ModeToggle } from "./ModeToggle";
 
 async function NavBar() {
-  const navBarComponents = [<SearchBar />, <UserAvatar />, <ModeToggle />];
   const links = [
     { href: "/", children: "Home" },
     { href: "/movie", children: "Film" },
@@ -20,39 +19,65 @@ async function NavBar() {
   ];
 
   return (
-    <div className="w-screen sticky top-0 z-40 bg-background">
-      <NavigationMenu>
-        <NavigationMenuList>
-          <SidebarTrigger className="md:hidden" />
-          <Image
-            className="md:hidden"
-            src="/PopFilmLogo.png"
-            width={26}
-            height={26}
-            alt="logo"
-          />
-          <Image
-            className="max-md:hidden"
-            src="/PopFilm.png"
-            width={120}
-            height={56}
-            alt="logo"
-          />
-          {links.map((link, index) => (
-            <NavigationMenuItem className="max-md:hidden" key={index}>
-              <NavigationMenuLink asChild>
-                <Link {...link} />
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-          ))}
-        </NavigationMenuList>
-        <NavigationMenuList>
-          {navBarComponents.map((component, idx) => (
-            <NavigationMenuItem key={idx}>{component}</NavigationMenuItem>
-          ))}
-        </NavigationMenuList>
-      </NavigationMenu>
-    </div>
+    <>
+    <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
+      {/* <div className="max-w-[1400px] mx-auto"> */}
+        <NavigationMenu>
+          <NavigationMenuList>
+            {/* Left Section: Sidebar Trigger & Logo */}
+            {/* <div className="flex items-center gap-4"> */}
+              <NavigationMenuItem>
+                <SidebarTrigger className="md:hidden" />
+              </NavigationMenuItem>
+              <NavigationMenuItem>
+                <Link href="/" className="flex items-center">
+                  <Image
+                    className="md:hidden"
+                    src="/PopFilmLogo.png"
+                    width={26}
+                    height={26}
+                    alt="logo"
+                  />
+                <Image
+                    className="max-md:hidden"
+                    src="/PopFilm.png"
+                    width={100}
+                    height={46}
+                    alt="logo"
+                    priority
+                  />
+                </Link>
+              </NavigationMenuItem>
+              
+              {/* Desktop Navigation Links */}
+              {/* <div className="max-md:hidden ml-6 font-medium"> */}
+                {links.map((link, index) => (
+                  <NavigationMenuItem key={index}>
+                    <NavigationMenuLink asChild>
+                      <Link {...link} className="hover:text-primary transition-colors" />
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                ))}
+             {/*  </div> */}
+           {/*  </div> */}
+
+            {/* Right Section: Actions */}
+            {/* <div className="flex items-center gap-3"> */}
+              <NavigationMenuItem>
+                <SearchBar />
+              </NavigationMenuItem>
+              <NavigationMenuItem>
+                <UserAvatar />
+              </NavigationMenuItem>
+              <NavigationMenuItem>
+                <ModeToggle />
+              </NavigationMenuItem>
+           {/*  </div> */}
+          </NavigationMenuList>
+        </NavigationMenu>
+      {/* </div> */}
+   </header>
+   </>
   );
 }
 

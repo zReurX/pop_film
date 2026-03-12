@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRef } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { IoIosInformationCircleOutline } from "react-icons/io";
 import {
   Drawer, DrawerTrigger, DrawerContent,
@@ -38,8 +38,13 @@ export default function CardFilm({ media }) {
   const detailHref = `/${type}/${media.id}`;
   const watchHref = `/watch/${media.id}`;
 
+  const [hasMounted, setHasMounted] = useState(false);
   const isMobile = useMediaQuery('(max-width: 767px)');
   
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
   const cardRef = useRef(null);
 
   const handleMouseEnter = () => {
@@ -55,44 +60,8 @@ export default function CardFilm({ media }) {
     cardRef.current.style.transformOrigin = origin;
   };
 
-  // Versione mobile con Drawer
-  if (isMobile) return (
-    <Drawer>
-      <DrawerTrigger asChild>
-        <div style={{ backgroundImage: `url(${imgUrl})` }} className="group md:hidden h-[300px] rounded-2xl bg-center bg-cover relative card" />
-      </DrawerTrigger>
-      <DrawerContent>
-        <DrawerHeader className='flex-row'>
-          <Image
-            src={imgUrl}
-            alt={title}
-            height={200}
-            width={100}
-            className="object-cover rounded"
-          />
-          <div className='text-left'>
-            <DrawerTitle>{title}</DrawerTitle>
-            <p className="text-xs"> {year} </p>
-            <DrawerDescription className='line-clamp-6'>{media?.overview}</DrawerDescription>
-          </div>
-          <DrawerClose className='self-start text-2xl'>
-            <IoIosCloseCircle />
-          </DrawerClose>
-        </DrawerHeader>
-        <DrawerFooter className='text-4xl flex-row justify-evenly'>
-          <ButtonCard link={watchHref} text='Riproduci'>
-            <FaPlayCircle className='cursor-pointer' />
-          </ButtonCard>
-          <ButtonCard link={detailHref} text='Info'>
-            <IoIosInformationCircleOutline className='cursor-pointer' />
-          </ButtonCard>
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
-  );
-
-  // Versione desktop
-  return (
+  // Versione desktop (renderizzata anche sul server per SEO)
+  const desktopContent = (
     <div ref={cardRef} className='group relative transform transition-transform duration-300 hover:scale-105 hover:z-10'>
       <Link href={detailHref}>
         <div
@@ -105,23 +74,66 @@ export default function CardFilm({ media }) {
           </div>
         </div>
       </Link>
-      <div className="absolute top-full w-full bg-red-800 text-white p-2 rounded-b-2xl opacity-0 group-hover:opacity-100 transition-all duration-300">
-        <div className="flex justify-between items-center mb-1">
+      <div className="absolute top-full w-full bg-card/95 backdrop-blur-md text-card-foreground p-3 rounded-b-2xl opacity-0 group-hover:opacity-100 transition-all duration-300 border border-t-0 border-white/10 shadow-xl">
+        <div className="flex justify-between items-center mb-2">
           <div className="flex space-x-3 text-2xl">
-            <Link href={watchHref}>
+            <Link href={watchHref} className="text-primary hover:scale-110 transition-transform">
               <FaPlayCircle className="cursor-pointer" />
             </Link>
-            <LuCirclePlus className="cursor-pointer" />
-            <FaRegStar className="cursor-pointer" />
+            <LuCirclePlus className="hover:text-primary cursor-pointer transition-colors" />
+            <FaRegStar className="hover:text-yellow-500 cursor-pointer transition-colors" />
           </div>
-          <Link href={detailHref}>
-            <IoIosArrowDropdownCircle className="text-xl" />
+          <Link href={detailHref} className="hover:text-primary transition-colors">
+            <IoIosArrowDropdownCircle className="text-2xl" />
           </Link>
         </div>
-        <p className="text-xs">
-          <span className="text-green-500">Valutazione {media.vote_average}</span> - {year}
-        </p>
+        <div className="flex items-center gap-2 text-xs font-semibold">
+           <span className="text-green-500">{Math.round(media.vote_average * 10)}% Match</span>
+           <span className="px-1.5 py-0.5 border border-muted-foreground/30 rounded text-[10px] uppercase">{year}</span>
+        </div>
       </div>
     </div>
   );
+
+  // Se non siamo ancora montati sul client, restituiamo il contenuto desktop (che è quello che il server ha generato)
+  if (!hasMounted) return desktopContent;
+
+  // Versione mobile con Drawer (solo dopo il mount sul client)
+  if (isMobile) return (
+    <Drawer>
+      <DrawerTrigger asChild>
+        <div style={{ backgroundImage: `url(${imgUrl})` }} className="group h-[300px] rounded-2xl bg-center bg-cover relative card cursor-pointer transition-transform hover:scale-105" />
+      </DrawerTrigger>
+      <DrawerContent>
+        <DrawerHeader className='flex-row gap-4'>
+          <div className="relative h-[150px] w-[100px] flex-shrink-0">
+            <Image
+              src={imgUrl}
+              alt={title}
+              fill
+              className="object-cover rounded shadow-lg"
+            />
+          </div>
+          <div className='text-left flex-1'>
+            <DrawerTitle className="text-xl md:text-2xl font-bold">{title}</DrawerTitle>
+            <p className="text-sm font-medium text-muted-foreground mt-1"> {year} • <span className="text-green-500">{Math.round(media.vote_average * 10)}% Match</span> </p>
+            <DrawerDescription className='line-clamp-4 mt-2 text-sm'>{media?.overview}</DrawerDescription>
+          </div>
+          <DrawerClose className='self-start text-3xl opacity-50 hover:opacity-100 transition-opacity'>
+            <IoIosCloseCircle />
+          </DrawerClose>
+        </DrawerHeader>
+        <DrawerFooter className='text-4xl flex-row justify-evenly py-8'>
+          <ButtonCard link={watchHref} text='Riproduci'>
+            <FaPlayCircle className='cursor-pointer text-primary' />
+          </ButtonCard>
+          <ButtonCard link={detailHref} text='Info'>
+            <IoIosInformationCircleOutline className='cursor-pointer' />
+          </ButtonCard>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+  );
+
+  return desktopContent;
 }
