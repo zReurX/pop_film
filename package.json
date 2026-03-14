@@ -41,21 +41,28 @@
     "next-auth": "^5.0.0-beta.29",
     "next-themes": "^0.4.6",
     "pg": "^8.16.3",
+    "radix-ui": "^1.4.3",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-icons": "^5.5.0",
+    "shadcn": "^4.0.7",
     "swiper": "^11.2.10",
-    "tailwind-merge": "^3.3.1",
+    "tailwind-merge": "^3.5.0",
     "tmdb-ts": "^2.0.2",
     "usehooks-ts": "^3.1.1",
     "vaul": "^1.1.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/bcrypt": "^6.0.0",
     "@types/lodash.debounce": "^4.0.9",
+    "@types/node": "25.5.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
     "dotenv": "^17.2.3",
     "prisma": "^7.2.0",
     "tailwindcss": "^4",
-    "tw-animate-css": "^1.3.6"
+    "tw-animate-css": "^1.4.0",
+    "typescript": "5.9.3"
   }
 }

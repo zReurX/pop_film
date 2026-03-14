@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getNextEpisodeInfo } from "@/lib/tmdb"; // implementa questa funzione
+import { getNextEpisodeInfo } from "@/lib/getNextEpisodeInfo"; // implementa questa funzione
 
 /**
  * 

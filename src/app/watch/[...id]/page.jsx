@@ -1,16 +1,15 @@
-// app/[...id]/page.tsx  (o dove hai il route)
 import { auth, signIn } from "@/lib/auth";
-import BackLink from "./BackLink";
 import { vixsrcPlaylist } from "@/lib/vixsrc";
-import Player from "@/components/Player";
+import { VideoPlayer } from "@/features/video-player/components/VideoPlayer";
 import getNextEpisodeInfo from "@/lib/getNextEpisodeInfo";
 
 export default async function Page({ params }) {
   const { id } = await params;
   const [tmdbMovieId, seasonNumber, episodeNumber] = id;
+  
   if (process.env.NODE_ENV === "production") {
     const session = await auth();
-    if (!session) await signIn("", { redirectTo: `/${id[0]}/${id[1]}` });
+    if (!session) await signIn("", { redirectTo: `/watch/${id.join('/')}` });
   }
 
   const isSeries = !!seasonNumber && !!episodeNumber;
@@ -23,13 +22,14 @@ export default async function Page({ params }) {
 
   const hlsMasterPlaylistUrl = await vixsrcPlaylist(...id);
 
-  // opzionale: prefetch next episode info per disabilitare il bottone se ultimo
-  const nextEpisode = isSeries ? await getNextEpisodeInfo(tmdbMovieId, watch.season, watch.episode) : null;
+  // Fetch info per il prossimo episodio se è una serie
+  const nextEpisode = isSeries 
+    ? await getNextEpisodeInfo(tmdbMovieId, watch.season, watch.episode) 
+    : null;
 
   return (
-    <div className="h-full w-full flex items-center justify-center">
-      <BackLink />
-      <Player
+    <div className="fixed inset-0 bg-black z-[100]">
+      <VideoPlayer
         link={hlsMasterPlaylistUrl}
         watch={watch}
         nextEpisode={nextEpisode}
