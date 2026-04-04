@@ -18,7 +18,7 @@ export function RootProvider({ children }: { children: React.ReactNode }) {
         enableSystem
         disableTransitionOnChange
       >
-        <SidebarProvider>
+        <SidebarProvider defaultOpen={false}>
           {children}
         </SidebarProvider>
       </ThemeProvider>

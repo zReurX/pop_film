@@ -7,12 +7,13 @@ import HeroPanoramica from "./HeroPanoramica";
 import HeroEpisodi from "./HeroEpisodi";
 import { tmdbImageUrl } from "@/lib/tmdbImage";
 import type { TmdbMedia, Season, EpisodesMap } from "@/types/tmdb";
+import { MovieWithMediaType, TvShowDetails } from "tmdb-ts";
 
 type ActiveTab = "Panoramica" | "Dettagli" | "Episodi";
 
 interface RenderContentProps {
   active: ActiveTab;
-  movie: TmdbMedia;
+  movie: TvShowDetails | MovieWithMediaType;
   seasons: Season[] | null;
   episodes: EpisodesMap | null;
 }
@@ -31,7 +32,7 @@ function RenderContent({ active, movie, seasons, episodes }: RenderContentProps)
 }
 
 interface HeroInfoProps {
-  movie: TmdbMedia;
+  movie: TvShowDetails | MovieWithMediaType;
   seasons?: Season[] | null;
   episodes?: EpisodesMap | null;
 }

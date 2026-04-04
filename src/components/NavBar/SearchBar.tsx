@@ -13,8 +13,7 @@ function SearchBar() {
   const { replace } = useRouter();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const q = e.target.value;
+  const handleChange = (q: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (q.trim()) {
       params.set("q", q);
@@ -71,7 +70,7 @@ function SearchBar() {
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput
           autoFocus
-          onChange={handleChange}
+          onValueChange={handleChange}
           defaultValue={searchParams.get("q")?.toString() ?? ""}
           placeholder="Type a command or search..."
         />

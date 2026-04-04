@@ -8,7 +8,7 @@ import CardFilm from "./CardFilm";
 import CardEpisode from "./CardEpisode/CardEpisode";
 import type { TmdbMedia, Episode } from "@/types/tmdb";
 import React from "react";
-import { MovieWithMediaType, TVWithMediaType } from "tmdb-ts";
+import { MovieWithMediaType, PopularTvShowResult, Recommendation, TV, TVWithMediaType } from "tmdb-ts";
 
 interface WrapperProps {
   wrap: boolean;
@@ -30,7 +30,7 @@ interface SwiperProps {
   film?: boolean;
   overflow?: string;
   /** Accetta TmdbMedia[], Recommendation[], Episode[] */
-  items: MovieWithMediaType[] | TVWithMediaType[] | Episode[];
+  items: Array<MovieWithMediaType | TVWithMediaType | Episode | Recommendation | TV | PopularTvShowResult>;
 }
 
 function Swiper({
@@ -58,10 +58,10 @@ function Swiper({
         }}
         navigation
       >
-        {(items as Array<SwiperMediaItem | Episode>).map((item) => (
+        {items.map((item) => (
           <SwiperSlide key={item.id}>
             {film
-              ? <CardFilm media={item as TmdbMedia} />
+              ? <CardFilm media={item as MovieWithMediaType | TVWithMediaType | Recommendation} />
               : <CardEpisode ep={item as Episode} />
             }
           </SwiperSlide>

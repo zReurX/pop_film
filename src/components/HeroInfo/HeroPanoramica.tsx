@@ -9,7 +9,6 @@ interface HeroPanoramicaProps {
 }
 
 function HeroPanoramica({ movie }: HeroPanoramicaProps) {
-  movie
   const title = movie?.title ?? movie?.name;
   const rawDate = movie.release_date ?? movie.first_air_date ?? "";
   const year = rawDate ? new Date(rawDate).getFullYear() : "";

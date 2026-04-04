@@ -18,7 +18,7 @@ interface SideBarLink {
 
 function SideBar() {
   const [hasMounted, setHasMounted] = useState<boolean>(false);
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar  } = useSidebar();
 
   useEffect(() => {
     setHasMounted(true);
@@ -39,7 +39,7 @@ function SideBar() {
   }
 
   return (
-    <Sidebar>
+    <Sidebar >
       <SidebarContent>
         <SidebarMenu>
           {links.map((link, index) => (

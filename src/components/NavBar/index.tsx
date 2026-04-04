@@ -28,7 +28,7 @@ async function NavBar() {
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm shadow-sm">
       <NavigationMenu>
         <div className="flex items-center gap-3">
-          <SidebarTrigger className="md:hidden" onClick={undefined} />
+          <SidebarTrigger className="md:hidden" />
           <Link href="/" className="flex items-center">
             <Image
               className="md:hidden"

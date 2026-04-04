@@ -36,6 +36,8 @@ function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
     return filtered;
   }, [episodes, dateNow]);
 
+  const items = useMemo(() => availableEpisodes[selected] ?? [], [availableEpisodes, selected]);
+
   if (validSeasons.length === 0) return null;
 
   return (
@@ -73,9 +75,7 @@ function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
       </div>
 
       <div className="relative group">
-        <Swiper film={false}>
-          {availableEpisodes[selected] ?? []}
-        </Swiper>
+        <Swiper film={false} items={items} />
       </div>
     </div>
   );
