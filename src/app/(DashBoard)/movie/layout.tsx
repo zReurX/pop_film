@@ -1,6 +1,13 @@
 import Swiper from "@/components/Swiper";
 import allowedIds from "@/lib/allowedIds";
 import tmdb from "@/lib/tmdb";
+import type { MovieWithMediaType } from "tmdb-ts";
+
+interface GenreResult {
+  id: number;
+  label: string;
+  results: MovieWithMediaType[];
+}
 
 async function getMoviesByGenres() {
   const { genres } = await tmdb.genres.movies({ language: "it-IT" });
@@ -12,7 +19,7 @@ async function getMoviesByGenres() {
           with_genres: genre.id.toString(),
           language: "it-IT",
         });
-        const filtered = await allowedIds(res.results, "movie");
+        const filtered: MovieWithMediaType[] = await allowedIds(res.results, "movie");
 
         return {
           id: genre.id,
@@ -44,7 +51,7 @@ async function Layout({ children }) {
   return (
     <>
       {children}
-      <div className="m-2">
+      <div className=" border-t py-8 overflow-hidden space-y-12">
         {filmsByGenres.map(
           (movie) =>
             movie.results?.length > 0 && (

@@ -27,36 +27,46 @@ export async function generateMetadata({ params }: Params) {
 
 // Opzionale: Pre-genera le pagine per i film più popolari
 export async function generateStaticParams() {
-  const popular = await tmdb.movies.popular({ language: "it-IT" });
-  return popular.results.slice(0, 10).map((movie) => ({
-    id: movie.id.toString(),
-  }));
+  try {
+    const popular = await tmdb.movies.popular({ language: "it-IT" });
+    return popular.results.slice(0, 3).map((movie) => ({
+      id: movie.id.toString(),
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export default async function MoviePage({ params }: Params) {
   const { id } = await params;
   
-  // Fetch dei dati principali sul server
-  const movieDetails = await tmdb.movies.details(id, undefined, "it-IT");
+  const movieDetails = {
+    media_type: "movie" as const,
+    ...(await tmdb.movies.details(id, undefined, "it-IT")),
+  };
   
   return (
     <main className="flex flex-col gap-12 pb-20">
       <HeroInfo movie={movieDetails} />
       
-      <Suspense 
-        fallback={
-          <div className="px-4 md:px-8 space-y-4">
-             <Skeleton className="h-8 w-48" />
-             <div className="flex gap-4 overflow-hidden">
-                {[...Array(5)].map((_, i) => (
-                  <Skeleton key={i} className="h-[300px] min-w-[200px] rounded-2xl" />
-                ))}
-             </div>
-          </div>
-        }
-      >
-        <MovieRecommendations id={id} />
-      </Suspense>
+      <div className="overflow-hidden">
+        <Suspense 
+          fallback={
+            <div className="px-4 md:px-8 space-y-4">
+              <Skeleton className="h-8 w-48" />
+              <div className="flex gap-4 overflow-hidden">
+                  {[...Array(5)].map((_, i) => (
+                    <Skeleton key={i} className="h-[300px] min-w-[200px] rounded-2xl" />
+                  ))}
+              </div>
+            </div>
+          }
+        >
+          <section className="px-4 md:px-8">
+            <MovieRecommendations id={id} />
+          </section>
+        </Suspense>
+      </div>
     </main>
   );
 }

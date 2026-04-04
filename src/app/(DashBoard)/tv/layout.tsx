@@ -2,6 +2,7 @@ import Swiper from "@/components/Swiper";
 import allowedIds from "@/lib/allowedIds";
 import tmdb from "@/lib/tmdb";
 import { use } from "react";
+import type { TVWithMediaType } from "tmdb-ts";
 
 function layout({ children }) {
   // Generi
@@ -14,21 +15,21 @@ function layout({ children }) {
       results: use(
         tmdb.discover
           .tvShow({ with_genres: genre.id.toString(), language: "it-IT" })
-          .then((res) => allowedIds(res.results, "movie"))
+          .then((res) => allowedIds(res.results, "tv") as Promise<TVWithMediaType[]>)
       ),
     };
   });
   return (
     <>
       {children}
-      <div className="m-2">
+      <section className="py-8 border-t overflow-hidden space-y-12">
         {tvsByGenres.map(
           (tv) =>
             tv.results?.length > 0 && (
               <Swiper key={tv.id} title={tv.label} items={tv.results} />
             )
         )}
-      </div>
+      </section>
     </>
   );
 }

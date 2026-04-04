@@ -25,11 +25,15 @@ function page() {
 
   const bestTv = trendingTv.shift();
   return (
-    <main>
+    <main className="flex flex-col gap-12 pb-20">
       <HeroSection movie={bestTv} />
-      <div className="m-2">
-        <Swiper title="Trending Tv" items={trendingTv} />
-        <Swiper title="Popular Tv" items={popularTv} />
+      <div className="overflow-x-hidden overflow-y-visible space-y-12">
+        <section className="px-4 md:px-8">
+          <Swiper title="Trending Tv" items={trendingTv} />
+        </section>
+        <section className="px-4 md:px-8 mb-12">
+          <Swiper title="Popular Tv" items={popularTv} />
+        </section>
       </div>
     </main>
   );

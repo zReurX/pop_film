@@ -3,29 +3,36 @@ import Swiper from "@/components/Swiper";
 import allowedIds from "@/lib/allowedIds";
 import tmdb from "@/lib/tmdb";
 import { use } from "react";
+import type { MovieWithMediaType } from "tmdb-ts";
+import type { TmdbMedia } from "@/types/tmdb";
 
 function page() {
   //Trending Films
   const trendingFilms = use(
     tmdb.trending
       .trending("movie", "day", { language: "it-IT" })
-      .then((res) => allowedIds(res.results))
+      .then((res) => allowedIds(res.results) as Promise<MovieWithMediaType[]>)
   );
 
   // Popular Film
   const popularFilms = use(
     tmdb.movies
       .popular({ language: "it-IT" })
-      .then((res) => allowedIds(res.results, "movie"))
+      .then((res) => allowedIds(res.results, "movie") as Promise<MovieWithMediaType[]>)
   );
 
-  const bestFilm = trendingFilms.shift();
+  const bestFilm: TmdbMedia | undefined = trendingFilms?.[0];
+  
   return (
-    <main>
-      <HeroSection movie={bestFilm} />
-      <div className="m-2">
-        <Swiper title="Trending Film" items={trendingFilms} />
-        <Swiper title="Popular Film" items={popularFilms} />
+    <main className="flex flex-col gap-12 pb-20">
+      {bestFilm && <HeroSection movie={bestFilm} />}
+      <div className="overflow-hidden space-y-12">
+        <section className="px-4 md:px-8">
+          <Swiper title="Trending Film" items={trendingFilms} />
+        </section>
+        <section className="px-4 md:px-8 mb-12">
+          <Swiper title="Popular Film" items={popularFilms} />
+        </section>
       </div>
     </main>
   );

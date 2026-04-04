@@ -34,13 +34,10 @@ export default async function Home() {
 
   return (
     <main className="flex flex-col gap-12 pb-20">
-      {/* Hero Section con impatto visivo */}
-      <div className="relative">
-        <HeroSection movie={bestFilm} />
-        <div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
-      </div>
+
+      <HeroSection movie={bestFilm} />
       
-      <div className="space-y-12">
+      <div className="overflow-hidden space-y-12">
         {/* Trending Section */}
         <section className="px-4 md:px-8">
           <Swiper title="Trending Oggi" items={otherTrending} />

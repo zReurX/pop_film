@@ -1,10 +1,10 @@
 'use server'
 import allowedIds from "@/lib/allowedIds";
 import tmdb from "@/lib/tmdb";
-import { MovieWithMediaType, MultiSearchResult } from "tmdb-ts";
+import type { TmdbMedia } from "@/types/tmdb";
 
-export async function SearchMovies(q:string): Promise<MultiSearchResult[] | null> {
+export async function SearchMovies(q:string): Promise<TmdbMedia[] | null> {
     if (!q.trim()) return []
-    const data = await tmdb.search.multi({query: q, language:'it-IT'}).then(res => allowedIds<MultiSearchResult>(res.results))
-    return data || null
+    const data = await tmdb.search.multi({query: q, language:'it-IT'}).then(res => allowedIds(res.results))
+    return (data as TmdbMedia[]) || null
 }

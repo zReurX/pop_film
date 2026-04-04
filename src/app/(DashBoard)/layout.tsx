@@ -14,7 +14,7 @@ function DashboardLayout({ children }) {
       {/* <div className="flex-1 flex flex-col overflow-hidden"> */}
       <NavBar />
       <main className="max-w-[1400px] mx-auto">
-        <div className="w-full overflow-hidden">{children}</div>
+        <div className="w-full">{children}</div>
       </main>
       <Footer />
       {/* </div> */}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export async function GET(_: Request, { params }: {params : {url: string}}) {
+export async function GET(_: Request, { params }) {
   const { url } = await params;
   const response = await fetch(url);
 
