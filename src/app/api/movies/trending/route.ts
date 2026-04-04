@@ -2,7 +2,7 @@ import tmdb from "@/lib/tmdb";
 import allowedIds from "@/lib/allowedIds";
 import { NextResponse } from "next/server";
 
-export async function GET(request) {
+export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const page = parseInt(searchParams.get("page") || "1");
   const type = searchParams.get("type") || "movie"; // movie or tv or all
@@ -16,7 +16,7 @@ export async function GET(request) {
         const res = await tmdb.movies.popular({ language: "it-IT", page });
         results = res.results;
     } else if (type === "tv") {
-        const res = await tmdb.tv.popular({ language: "it-IT", page });
+        const res = await tmdb.tvShows.popular({ language: "it-IT", page });
         results = res.results;
     }
 
