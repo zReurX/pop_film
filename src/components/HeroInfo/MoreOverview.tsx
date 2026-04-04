@@ -12,7 +12,7 @@ export default function MoreOverview({ children }: MoreOverviewProps) {
   return (
     <div className="space-y-1">
       <p className={`text-xs ${!show && "line-clamp-3"}`}>{children}</p>
-      <Button variant="ghost" onClick={() => setShow(!show)}>
+      <Button variant="link" onClick={() => setShow(!show)}>
         {!show ? "Leggi tutto" : "Leggi meno"}
       </Button>
     </div>

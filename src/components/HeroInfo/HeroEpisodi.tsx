@@ -20,11 +20,11 @@ interface HeroEpisodiProps {
 function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
   const validSeasons = useMemo(
     () => seasons?.filter((s) => s.season_number !== 0) ?? [],
-    [seasons]
+    [seasons],
   );
 
   const [selected, setSelected] = useState<number>(
-    validSeasons[0]?.season_number ?? 1
+    validSeasons[0]?.season_number ?? 1,
   );
   const dateNow = new Date().toISOString().split("T")[0];
 
@@ -36,14 +36,17 @@ function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
     return filtered;
   }, [episodes, dateNow]);
 
-  const items = useMemo(() => availableEpisodes[selected] ?? [], [availableEpisodes, selected]);
+  const items = useMemo(
+    () => availableEpisodes[selected] ?? [],
+    [availableEpisodes, selected],
+  );
 
   if (validSeasons.length === 0) return null;
 
   return (
-    <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="flex-1 overflow-hidden space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <h2 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter">
+        <h2 className="text-xl md:text-2xl font-black uppercase tracking-wider">
           Stagione {selected}
         </h2>
 
@@ -51,10 +54,10 @@ function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
           value={selected.toString()}
           onValueChange={(val) => setSelected(Number(val))}
         >
-          <SelectTrigger className="w-full sm:w-[280px] bg-white/5 border-white/10 rounded-full h-12 px-6 font-bold">
+          <SelectTrigger className="w-full sm:w-[280px] rounded-full font-bold">
             <SelectValue placeholder="Scegli una stagione" />
           </SelectTrigger>
-          <SelectContent className="bg-background/95 backdrop-blur-xl border-white/10 rounded-2xl">
+          <SelectContent className="backdrop-blur-xl rounded-2xl">
             <SelectGroup>
               {validSeasons.map((s) => {
                 const count = availableEpisodes[s.season_number]?.length ?? 0;
@@ -63,7 +66,7 @@ function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
                   <SelectItem
                     key={s.id ?? s.season_number}
                     value={s.season_number.toString()}
-                    className="font-medium focus:bg-primary focus:text-primary-foreground rounded-lg"
+                    className="font-medium rounded-lg"
                   >
                     {s.name} ({count} Episodi)
                   </SelectItem>
@@ -74,7 +77,7 @@ function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
         </Select>
       </div>
 
-      <div className="relative group">
+      <div className="relative">
         <Swiper film={false} items={items} />
       </div>
     </div>
