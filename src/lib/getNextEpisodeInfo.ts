@@ -11,9 +11,9 @@ import tmdb from "./tmdb";
  * - episodeNumber: episodio corrente (number)
  */
 export async function getNextEpisodeInfo(
-  tmdbId,
-  seasonNumber,
-  episodeNumber
+  tmdbId: number,
+  seasonNumber: number,
+  episodeNumber: number
 ) {
   const id = Number(tmdbId);
   if (Number.isNaN(id)) return null;

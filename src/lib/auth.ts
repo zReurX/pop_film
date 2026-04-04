@@ -6,6 +6,10 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import { prisma } from "./prisma";
 import { verifyPassword } from "./password";
 
+interface CredentialsProps {
+  email: string;
+  password: string;
+}
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   theme: { logo: "https://authjs.dev/img/logo-sm.png" },
@@ -18,7 +22,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials: CredentialsProps) {
         if (!credentials?.email || !credentials?.password) {
           return null;
         }
