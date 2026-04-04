@@ -13,7 +13,7 @@ function layout({ children }) {
       label: genre.name,
       results: use(
         tmdb.discover
-          .tvShow({ with_genres: genre.id, language: "it-IT" })
+          .tvShow({ with_genres: genre.id.toString(), language: "it-IT" })
           .then((res) => allowedIds(res.results, "movie"))
       ),
     };
@@ -25,9 +25,7 @@ function layout({ children }) {
         {tvsByGenres.map(
           (tv) =>
             tv.results?.length > 0 && (
-              <Swiper key={tv.id} title={tv.label}>
-                {tv.results}
-              </Swiper>
+              <Swiper key={tv.id} title={tv.label} items={tv.results} />
             )
         )}
       </div>

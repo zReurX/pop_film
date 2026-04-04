@@ -31,8 +31,8 @@ export default async function TvPage({ params }) {
   const { id } = await params;
   
   // Fetch principale
-  const serie = await tmdb.tvShows.details(id, undefined, "it-IT");
-  serie.media_type = "tv"; 
+  const serie = {media_type: "tv", ...await tmdb.tvShows.details(id, undefined, "it-IT")};
+  
 
   const seasons = serie?.seasons?.filter(s => s.season_number !== 0) || [];
 
