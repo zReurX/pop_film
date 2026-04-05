@@ -14,31 +14,52 @@ export async function POST(req: Request) {
       );
     }
 
+    if (password.length < 8) {
+      return NextResponse.json(
+        { error: "La password deve contenere almeno 8 caratteri" },
+        { status: 400 }
+      );
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return NextResponse.json(
+        { error: "Inserisci un indirizzo email valido" },
+        { status: 400 }
+      );
+    }
+
     const existing = await prisma.user.findUnique({
       where: { email },
     });
 
     if (existing && existing.passwordHash) {
       return NextResponse.json(
-        { error: "Esiste già un account con questa email" },
+        { error: "Esiste già un account con questa email. Accedi con le tue credenziali." },
         { status: 409 }
       );
     }
 
     const passwordHash = await hashPassword(password);
 
-    const user = await prisma.user.upsert({
-      where: { email },
-      update: {
-        passwordHash,
-        name: name ?? undefined,
-      },
-      create: {
-        email,
-        passwordHash,
-        name: name ?? undefined,
-      },
-    });
+    let user;
+    if (existing) {
+      user = await prisma.user.update({
+        where: { email },
+        data: {
+          passwordHash,
+          name: name && !existing.name ? name : undefined,
+        },
+      });
+    } else {
+      user = await prisma.user.create({
+        data: {
+          email,
+          passwordHash,
+          name: name || undefined,
+        },
+      });
+    }
 
     return NextResponse.json(
       {
