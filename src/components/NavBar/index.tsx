@@ -9,8 +9,8 @@ import {
 import SearchBar from "./SearchBar";
 import Image from "next/image";
 import { SidebarTrigger } from "../ui/sidebar";
-import UserAvatar from "./UserAvatar";
 import { ModeToggle } from "./ModeToggle";
+import UserAvatar from "./UserAvatar";
 
 interface NavLink {
   href: string;
@@ -48,9 +48,12 @@ async function NavBar() {
           </Link>
           <NavigationMenuList className="max-md:hidden ml-6 font-medium">
             {links.map((link, index) => (
-              <NavigationMenuItem key={index}>
+              <NavigationMenuItem key={`${index}-${link.children}`}>
                 <NavigationMenuLink asChild>
-                  <Link {...link} className="hover:text-primary transition-colors" />
+                  <Link
+                    {...link}
+                    className="hover:text-primary transition-colors"
+                  />
                 </NavigationMenuLink>
               </NavigationMenuItem>
             ))}

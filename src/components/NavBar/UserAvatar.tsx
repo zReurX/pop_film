@@ -8,39 +8,45 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "../ui/button";
 import Link from "next/link";
-import { signOut, useSession } from "next-auth/react";
+import { useSession, useSignOut } from "@/lib/auth-client";
 
 export default function UserAvatar() {
-  const { data: session } = useSession();
-  const user = session?.user;
+  const { data, isPending } = useSession();
 
-  if (!user)
+  if (!data?.user)
     return (
       <Button asChild>
         <Link href="/login">Login</Link>
       </Button>
     );
 
+  const user = data.user;
+
+  const nameFallback = user.name
+    .split(" ")
+    .map((n) => n.charAt(0).toUpperCase())
+    .join("");
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="cursor-pointer" asChild>
         <Avatar>
-          <AvatarImage src={user?.image ?? undefined} />
-          <AvatarFallback>PF</AvatarFallback>
+          {isPending ? (
+            <span>loading...</span>
+          ) : (
+            <AvatarImage src={user?.image ?? undefined} />
+          )}
+          <AvatarFallback>{nameFallback}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuLabel>{user?.name}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="justify-center">
-          <button onClick={() => signOut()}>Logout</button>
+          <button onClick={useSignOut}>Logout</button>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
