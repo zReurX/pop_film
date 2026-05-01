@@ -1,12 +1,13 @@
 import Image from "next/image";
-import { FaPlay } from "react-icons/fa";
 import { AspectRatio } from "../ui/aspect-ratio";
 import Link from "next/link";
-import { tmdbImageUrl } from "@/lib/tmdbImage";
-import type { Episode } from "@/types/tmdb";
+import { Episode } from "tmdb-ts";
+import { Play } from "lucide-react";
+import { tmdbImageUrl } from "@/lib/utils";
+
 
 interface CardEpisodeProps {
-  ep: Episode;
+  readonly ep: Episode;
 }
 
 function CardEpisode({ ep }: CardEpisodeProps) {
@@ -32,7 +33,7 @@ function CardEpisode({ ep }: CardEpisodeProps) {
             {ep?.episode_number}
           </h3>
           <div className="hidden absolute top-0 bottom-0 left-0 right-0 group-hover:flex items-center justify-center">
-            <FaPlay className="text-white animate-bounce" />
+            <Play className="text-white animate-bounce" />
           </div>
         </AspectRatio>
         <div className="p-3 flex flex-col justify-between">
