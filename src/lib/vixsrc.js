@@ -23,6 +23,8 @@ const RESOLUTION_MAP = {
   "480p": "854x480",
 };
 
+const FETCH_TIMEOUT_MS = 5000;
+
 export async function getStreamUrl({
   type,
   id,
@@ -47,6 +49,7 @@ export async function getStreamUrl({
   try {
     apiRes = await fetch(`${BASE}${apiPath}`, {
       cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { Accept: "application/json", ...browserHeaders() },
     });
   } catch (err) {
@@ -75,6 +78,7 @@ export async function getStreamUrl({
   try {
     embedRes = await fetch(embedUrl, {
       cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
         ...browserHeaders(),
         Referer: "https://vixsrc.to/",
@@ -103,12 +107,13 @@ export async function getStreamUrl({
 
   const playlistUrl = `${BASE}/playlist/${videoId}?token=${encodeURIComponent(
     tokenMatch[1]
-  )}&expires=${encodeURIComponent(expiresMatch[1])}&h=1&lang=en`;
+  )}&expires=${encodeURIComponent(expiresMatch[1])}&h=1&lang=it`;
 
   let playlistRes;
   try {
     playlistRes = await fetch(playlistUrl, {
       cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { ...browserHeaders(), Referer: embedUrl },
     });
   } catch (err) {
@@ -129,13 +134,38 @@ export async function getStreamUrl({
     throw new Error(`Qualità non supportata: ${quality}. Usa "720p" o "480p".`);
   }
 
-  const variantRegex = new RegExp(
-    `#EXT-X-STREAM-INF:[\\s\\S]*?RESOLUTION=${targetRes}[\\s\\S]*?\\n(.+)`
+  const lines = body.split("\n");
+  const streamIndex = lines.findIndex(
+    (line) =>
+      line.startsWith("#EXT-X-STREAM-INF:") &&
+      line.includes(`RESOLUTION=${targetRes}`)
   );
-  const match = body.match(variantRegex);
-  if (!match) {
+  if (streamIndex === -1 || !lines[streamIndex + 1]) {
     throw new Error(`Variante ${quality} non trovata nel master manifest`);
   }
 
-  return new URL(match[1].trim(), playlistUrl).href;
+  const streamLine = lines[streamIndex];
+  const variantUrl = new URL(lines[streamIndex + 1].trim(), playlistUrl).href;
+  const audioGroup = streamLine.match(/AUDIO="([^"]+)"/)?.[1];
+  if (!audioGroup) return variantUrl;
+
+  // TV variants are video-only: keep the audio renditions in a tiny master.
+  const audioLines = lines.filter(
+    (line) =>
+      line.startsWith("#EXT-X-MEDIA:") &&
+      line.includes("TYPE=AUDIO") &&
+      line.includes(`GROUP-ID="${audioGroup}"`)
+  );
+  if (!audioLines.length) return variantUrl;
+
+  const master = [
+    "#EXTM3U",
+    ...audioLines,
+    streamLine.replace(/,SUBTITLES="[^"]*"/g, ""),
+    lines[streamIndex + 1].trim(),
+  ].join("\n");
+
+  return `data:application/vnd.apple.mpegurl;base64,${Buffer.from(
+    master
+  ).toString("base64")}`;
 }
