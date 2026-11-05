@@ -27,14 +27,6 @@ function Player({ link }) {
       className="h-full"
       autoPlay
       title="Sprite Fight"
-      onHlsLibLoaded={(detail) => {
-        detail.DefaultConfig.xhrSetup = (xhr, url) => {
-          if (url.endsWith("storage/enc.key")) {
-            url = "https://vixsrc.to/storage/enc.key";
-          }
-          xhr.open("GET", `/proxy/${encodeURIComponent(url)}`, true);
-        };
-      }}
       onHlsError={(data) => {
         console.log(data);
       }}
