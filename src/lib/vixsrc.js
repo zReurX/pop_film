@@ -1,39 +1,141 @@
-export async function vixsrcPlaylist(
-  tmdbId,
-  seasonNumber,
-  episodeNumber
-) {
-  const result = await fetch(
-    seasonNumber !== undefined
-      ? `https://vixsrc.to/tv/${tmdbId}/${seasonNumber}/${episodeNumber}/`
-      : `https://vixsrc.to/movie/${tmdbId}`,
-    {
-      cache: "no-cache",
+const BASE = "https://vixsrc.to";
+
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36";
+
+function browserHeaders(extra = {}) {
+  return {
+    "User-Agent": UA,
+    "Accept": "*/*",
+    "Accept-Language": "it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7",
+    "sec-ch-ua": '"Not:A-Brand";v="8", "Chromium";v="156", "Google Chrome";v="156"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": '"Windows"',
+    "sec-fetch-dest": "empty",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "same-origin",
+    ...extra,
+  };
+}
+
+const RESOLUTION_MAP = {
+  "720p": "1280x720",
+  "480p": "854x480",
+};
+
+export async function getStreamUrl({
+  type,
+  id,
+  season,
+  episode,
+  quality = "720p",
+}) {
+  if (type === "tv") {
+    if (!season || !episode) {
+      throw new Error("Per type 'tv' servono season e episode");
     }
+  } else if (type !== "movie") {
+    throw new Error('type deve essere "movie" o "tv"');
+  }
+
+  const apiPath =
+    type === "movie"
+      ? `/api/movie/${id}`
+      : `/api/tv/${id}/${season}/${episode}`;
+
+  let apiRes;
+  try {
+    apiRes = await fetch(`${BASE}${apiPath}`, {
+      cache: "no-store",
+      headers: { Accept: "application/json", ...browserHeaders() },
+    });
+  } catch (err) {
+    throw new Error(`Errore di rete chiamando ${apiPath}: ${err.message}`);
+  }
+
+  if (!apiRes.ok) {
+    throw new Error(`API ${apiPath} ha risposto ${apiRes.status}`);
+  }
+
+  const data = await apiRes.json();
+  if (!data?.src) {
+    throw new Error(
+      `API ${apiPath} non ha restituito campo "src": ${JSON.stringify(data)}`
+    );
+  }
+
+  const videoId = new URL(data.src, BASE).pathname.replace("/embed/", "");
+  if (!videoId) {
+    throw new Error(`Impossibile estrarre videoId da: ${data.src}`);
+  }
+
+  const embedUrl = `${BASE}${data.src}`;
+
+  let embedRes;
+  try {
+    embedRes = await fetch(embedUrl, {
+      cache: "no-store",
+      headers: {
+        ...browserHeaders(),
+        Referer: "https://vixsrc.to/",
+        Accept:
+          "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-user": "?1",
+        "upgrade-insecure-requests": "1",
+      },
+    });
+  } catch (err) {
+    throw new Error(`Errore di rete caricando embed: ${err.message}`);
+  }
+
+  if (!embedRes.ok) {
+    throw new Error(`Embed page ha risposto ${embedRes.status}`);
+  }
+
+  const embedHtml = await embedRes.text();
+  const tokenMatch = embedHtml.match(/'token'\s*:\s*'([^']+)'/);
+  const expiresMatch = embedHtml.match(/'expires'\s*:\s*'([^']+)'/);
+  if (!tokenMatch || !expiresMatch) {
+    throw new Error("Impossibile estrarre masterPlaylist.params dalla pagina embed");
+  }
+
+  const playlistUrl = `${BASE}/playlist/${videoId}?token=${encodeURIComponent(
+    tokenMatch[1]
+  )}&expires=${encodeURIComponent(expiresMatch[1])}&h=1&lang=en`;
+
+  let playlistRes;
+  try {
+    playlistRes = await fetch(playlistUrl, {
+      cache: "no-store",
+      headers: { ...browserHeaders(), Referer: embedUrl },
+    });
+  } catch (err) {
+    throw new Error(`Errore di rete chiamando playlist: ${err.message}`);
+  }
+
+  if (!playlistRes.ok) {
+    throw new Error(`Playlist ha risposto ${playlistRes.status}`);
+  }
+
+  const body = await playlistRes.text();
+  if (!body.startsWith("#EXTM3U")) {
+    throw new Error(`Playlist non è un manifest HLS: ${body.slice(0, 200)}`);
+  }
+
+  const targetRes = RESOLUTION_MAP[quality];
+  if (!targetRes) {
+    throw new Error(`Qualità non supportata: ${quality}. Usa "720p" o "480p".`);
+  }
+
+  const variantRegex = new RegExp(
+    `#EXT-X-STREAM-INF:[\\s\\S]*?RESOLUTION=${targetRes}[\\s\\S]*?\\n(.+)`
   );
-
-  
-  if (result.status !== 200) {
-    return false;
+  const match = body.match(variantRegex);
+  if (!match) {
+    throw new Error(`Variante ${quality} non trovata nel master manifest`);
   }
-  
-  const text = await result.text();
-  const playlistData = new RegExp("token': '(.+)',\n[ ]+'expires': '(.+)',\n.+\n.+\n.+url: '(.+)',\n[ ]+}\n[ ]+window.canPlayFHD = (false|true)").exec(text);
-  
-  if (!playlistData) {
-    return false;
-  }
-  
-  const token = playlistData[1];
-  const expires = playlistData[2];
-  const playlistUrl = new URL(playlistData[3]);
-  const canPlayFHD = playlistData[4];
-  const b = playlistUrl.searchParams.get("b");
-  
-  playlistUrl.searchParams.append("token", token);
-  playlistUrl.searchParams.append("expires", expires);
-  if (b !== null) playlistUrl.searchParams.append("b", b);
-  if (canPlayFHD === "true") playlistUrl.searchParams.append("h", "1");
 
-  return playlistUrl.toString();
+  return new URL(match[1].trim(), playlistUrl).href;
 }
