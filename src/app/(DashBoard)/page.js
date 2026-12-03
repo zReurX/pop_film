@@ -1,29 +1,30 @@
-import HeroSection from "@/components/HeroSection";
-import Swiper from "@/components/Swiper";
+import { Suspense } from "react";
+import Hero from "@/components/Hero";
+import MediaRail from "@/components/MediaRail";
 import ContinueWatching from "@/components/ContinueWatching";
-import allowedIds from "@/lib/allowedIds";
-import tmdb from "@/lib/tmdb";
-import { Suspense, use } from "react";
+import catalog from "@/lib/catalog";
 
-export default function Home() {
-  const trendigAllDay = use(
-    tmdb.trending
-    .trending("all", "day", { language: "it-IT" })
-    .then((res) => allowedIds(res.results))
-  );
-  const bestFilm = trendigAllDay.shift();
+export default async function Home() {
+  const [trending, movies, tv, topMovies, topTv] = await Promise.all([
+    catalog("/trending/all/day"),
+    catalog("/movie/popular", "movie"),
+    catalog("/tv/popular", "tv"),
+    catalog("/movie/top_rated", "movie"),
+    catalog("/tv/top_rated", "tv"),
+  ]);
+
   return (
-    <main>
-      <HeroSection movie={bestFilm} />
-      <div className="m-2 flex flex-col gap-6">
-        {/* streams in after the hero: the db and TMDB lookups never block the page */}
-        <Suspense fallback={null}>
-          <ContinueWatching />
-        </Suspense>
-        <Swiper title="Trending All">
-          {trendigAllDay}
-        </Swiper>
-      </div>
+    <main className="flex flex-col gap-10 pt-2 md:gap-14 md:pt-4">
+      <Hero items={trending} />
+      {/* streams in after the hero: the db and TMDB lookups never block the page */}
+      <Suspense fallback={null}>
+        <ContinueWatching />
+      </Suspense>
+      <MediaRail title="Di tendenza oggi" items={trending.slice(5)} showType />
+      <MediaRail title="Film popolari" items={movies} type="movie" />
+      <MediaRail title="Serie TV popolari" items={tv} type="tv" />
+      <MediaRail title="Film più votati" items={topMovies} type="movie" />
+      <MediaRail title="Serie più votate" items={topTv} type="tv" />
     </main>
   );
 }

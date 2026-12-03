@@ -23,7 +23,7 @@ export default function UserAvatar() {
   const user = session?.user
 
   if (!user) return (
-    <Button asChild>
+    <Button asChild className='pop-press h-11 rounded-full px-5 md:h-10'>
       <Link href='/login'>Login</Link>
     </Button>
   )

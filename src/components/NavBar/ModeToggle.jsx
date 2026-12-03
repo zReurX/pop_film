@@ -11,13 +11,13 @@ export function ModeToggle() {
   };
 
   return (
-    <Button variant="outline" className='cursor-pointer' size="icon" onClick={handleSetTheme}>
+    <Button variant="ghost" className='pop-press size-11 cursor-pointer rounded-full md:size-10' size="icon" onClick={handleSetTheme}>
       {theme === "light" ? (
         <Sun className="h-[1.2rem] w-[1.2rem] transition-all" />
       ) : (
         <Moon className="h-[1.2rem] w-[1.2rem] transition-all" />
       )}
-      <span className="sr-only">Toggle theme</span>
+      <span className="sr-only">Cambia tema</span>
     </Button>
   );
 }
