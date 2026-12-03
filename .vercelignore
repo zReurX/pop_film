@@ -1,0 +1,7 @@
+# local-only files: secrets and the local database URL stay off Vercel
+.env
+.env.*
+!.env.example
+.claude
+.next
+node_modules
