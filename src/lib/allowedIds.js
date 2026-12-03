@@ -1,5 +1,7 @@
-// Keeps only titles vixsrc can stream. The two catalogues (~600 kB each) are
-// cached by Next for an hour and memoised per server instance.
+import proxyFetch from "./proxyFetch.js";
+
+// Keeps only titles vixsrc can stream. The catalogues are memoised here for an
+// hour; the proxied fetch bypasses Next's data cache, so that TTL is what counts.
 const LIST = (type) => `https://vixsrc.to/api/list/${type}/?lang=it`;
 const TTL = 60 * 60 * 1000;
 let cache = null;
@@ -7,7 +9,7 @@ let cache = null;
 async function catalogue() {
   if (cache && Date.now() - cache.at < TTL) return cache.sets;
   const load = (type) =>
-    fetch(LIST(type), { next: { revalidate: 3600 } })
+    proxyFetch(LIST(type), { next: { revalidate: 3600 } })
       .then((r) => (r.ok ? r.json() : []))
       .then((list) => new Set(list.map((x) => x.tmdb_id)));
   const pending = Promise.all([load("movie"), load("tv")]).then(

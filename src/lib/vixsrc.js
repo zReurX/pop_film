@@ -1,3 +1,5 @@
+import proxyFetch from "./proxyFetch.js";
+
 const BASE = "https://vixsrc.to";
 
 const UA =
@@ -41,7 +43,7 @@ export async function getStreamUrl({
 
   let apiRes;
   try {
-    apiRes = await fetch(`${BASE}${apiPath}`, {
+    apiRes = await proxyFetch(`${BASE}${apiPath}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { Accept: "application/json", ...browserHeaders() },
@@ -70,7 +72,7 @@ export async function getStreamUrl({
 
   let embedRes;
   try {
-    embedRes = await fetch(embedUrl, {
+    embedRes = await proxyFetch(embedUrl, {
       cache: "no-store",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
@@ -115,7 +117,7 @@ export async function getStreamUrl({
 
   let playlistRes;
   try {
-    playlistRes = await fetch(servers[0].src, {
+    playlistRes = await proxyFetch(servers[0].src, {
       cache: "no-store",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { ...browserHeaders(), Referer: embedUrl },
@@ -147,7 +149,7 @@ const toSeconds = (t) =>
   t.split(":").reduce((acc, n) => acc * 60 + Number(n), 0);
 
 async function getText(url) {
-  const res = await fetch(url, {
+  const res = await proxyFetch(url, {
     cache: "no-store",
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
@@ -221,7 +223,7 @@ export function parseThumbnailsVtt(vtt, baseUrl) {
 
 async function loadThumbnails(url) {
   try {
-    const res = await fetch(url, {
+    const res = await proxyFetch(url, {
       cache: "no-store",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
