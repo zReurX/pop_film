@@ -1,34 +1,8 @@
-import HeroSection from "@/components/HeroSection";
-import Swiper from "@/components/Swiper";
-import allowedIds from "@/lib/allowedIds";
-import tmdb from "@/lib/tmdb";
-import { use } from "react";
+import BrowsePage from "@/components/BrowsePage";
 
-function page() {
-  //Trending Films
-  const trendingFilms = use(
-    tmdb.trending
-      .trending("movie", "day", { language: "it-IT" })
-      .then((res) => allowedIds(res.results))
-  );
+export const revalidate = 3600;
+export const metadata = { title: "Film · PopFilm" };
 
-  // Popular Film
-  const popularFilms = use(
-    tmdb.movies
-      .popular({ language: "it-IT" })
-      .then((res) => allowedIds(res.results, "movie"))
-  );
-
-  const bestFilm = trendingFilms.shift();
-  return (
-    <main>
-      <HeroSection movie={bestFilm} />
-      <div className="m-2">
-        <Swiper title="Trending Film">{trendingFilms}</Swiper>
-        <Swiper title="Popular Film">{popularFilms}</Swiper>
-      </div>
-    </main>
-  );
+export default function Page() {
+  return <BrowsePage type="movie" />;
 }
-
-export default page;
