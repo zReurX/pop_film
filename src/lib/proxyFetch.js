@@ -10,7 +10,14 @@ function dispatcher() {
   return (agent ??= new ProxyAgent(url));
 }
 
-export default function proxyFetch(input, init) {
+export default async function proxyFetch(input, init) {
   const d = dispatcher();
-  return d ? undiciFetch(input, { ...init, dispatcher: d }) : fetch(input, init);
+  if (!d) return fetch(input, init);
+  // The proxy has a small monthly quota. Only vixsrc.to is behind Cloudflare:
+  // its CDN (thumbnails, subtitles) is tried direct and proxied only if it refuses.
+  if (new URL(input).hostname !== "vixsrc.to") {
+    const res = await fetch(input, init).catch(() => null);
+    if (res?.ok) return res;
+  }
+  return undiciFetch(input, { ...init, dispatcher: d });
 }
