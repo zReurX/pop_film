@@ -109,16 +109,14 @@ export async function getStreamUrl({
   if (/canPlayFHD\s*=\s*true/.test(embedHtml)) playlist.searchParams.set("h", "1");
   playlist.searchParams.set("lang", "it");
 
-  // Same two servers the VixSrc player offers (window.streams: cf=1 / cf=0).
-  const servers = [1, 0].map((cf, i) => {
-    const url = new URL(playlist);
-    url.searchParams.set("cf", String(cf));
-    return { name: `Server ${i + 1}`, src: url.href };
-  });
+  // Only the cf=1 server: cf=0 serves segments from vix-content.net, which
+  // rejects every IP except the proxy's, so it can never play in the browser.
+  playlist.searchParams.set("cf", "1");
+  const server = { name: "Server 1", src: playlist.href };
 
   let playlistRes;
   try {
-    playlistRes = await proxyFetch(servers[0].src, {
+    playlistRes = await proxyFetch(server.src, {
       cache: "no-store",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { ...browserHeaders(), Referer: embedUrl },
@@ -144,7 +142,7 @@ export async function getStreamUrl({
   ]);
 
   return {
-    servers: servers.map((s) => ({ ...s, src: signHlsUrl(s.src) })),
+    servers: [{ ...server, src: signHlsUrl(server.src) }],
     thumbnails,
     creditsAt,
   };
