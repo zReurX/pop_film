@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ListVideo, X } from "lucide-react";
 import { DefaultTooltip } from "@vidstack/react/player/layouts/default";
 import useSeasonEpisodes from "@/components/detail/useSeasonEpisodes";
+import SeasonPicker from "@/components/SeasonPicker";
 import { img } from "@/lib/tmdb";
 import { cn } from "@/lib/utils";
 
@@ -82,24 +83,7 @@ export default function EpisodePanel({ data, title, open, onClose }) {
           </button>
         </header>
 
-        {seasons.length > 1 && (
-          <div className="no-scrollbar flex shrink-0 snap-x gap-2 overflow-x-auto scroll-px-5 px-5 pb-3" role="group" aria-label="Stagione">
-            {seasons.map((s) => (
-              <button
-                key={s.season_number}
-                type="button"
-                aria-pressed={current === s.season_number}
-                onClick={() => pick(s.season_number)}
-                className={cn(
-                  "pop-press h-10 shrink-0 snap-start rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors",
-                  current === s.season_number ? "bg-white text-black" : "bg-white/10 hover:bg-white/20"
-                )}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
-        )}
+        <SeasonPicker seasons={seasons} current={current} onPick={pick} dark className="shrink-0 px-5 pb-3" />
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-6">
           {status === "loading" ? (

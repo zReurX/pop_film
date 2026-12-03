@@ -77,7 +77,8 @@ export default function Explore({ type }) {
         </div>
       </div>
 
-      <div className="no-scrollbar -mx-4 mb-6 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 md:-mx-8 md:scroll-px-8 md:px-8" role="group" aria-label="Genere">
+      {/* swipe on phones; on desktop the chips wrap, since a mouse cannot scroll sideways */}
+      <div className="no-scrollbar -mx-4 mb-6 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0" role="group" aria-label="Genere">
         <button type="button" aria-pressed={!f.genre} onClick={() => set("genre", "")} className={chip(!f.genre)}>
           Tutti i generi
         </button>

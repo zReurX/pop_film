@@ -1,34 +1,17 @@
 "use client";
 import Rail from "@/components/Rail";
 import CardEpisode from "@/components/CardEpisode/CardEpisode";
-import { cn } from "@/lib/utils";
+import SeasonPicker from "@/components/SeasonPicker";
 import useSeasonEpisodes from "./useSeasonEpisodes";
 
-// Season chips + episode rail.
+// Season picker + episode rail.
 export default function Seasons({ showId, seasons, initial }) {
   const { current, episodes, status, pick } = useSeasonEpisodes(showId, initial);
 
   return (
     <section className="reveal">
       <h2 className="mb-3 text-xl font-semibold tracking-tight md:text-2xl">Episodi</h2>
-      {seasons.length > 1 && (
-        <div className="no-scrollbar -mx-4 mb-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 md:-mx-8 md:px-8" role="group" aria-label="Stagione">
-          {seasons.map((s) => (
-            <button
-              key={s.season_number}
-              type="button"
-              aria-pressed={current === s.season_number}
-              onClick={() => pick(s.season_number)}
-              className={cn(
-                "pop-press h-10 shrink-0 snap-start rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors",
-                current === s.season_number ? "bg-foreground text-background" : "border hover:bg-accent"
-              )}
-            >
-              {s.name} <span className="opacity-60">· {s.episode_count}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <SeasonPicker seasons={seasons} current={current} onPick={pick} className="mb-4" />
       {status === "loading" ? (
         <div className="flex gap-4 overflow-hidden" aria-label="Caricamento episodi">
           {[0, 1, 2, 3].map((i) => (

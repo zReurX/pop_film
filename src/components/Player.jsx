@@ -427,7 +427,7 @@ export default function Player({
   return (
     <MediaPlayer
       ref={player}
-      className="popfilm-player h-dvh w-full bg-black"
+      className="popfilm-player block size-full bg-black"
       title={fullTitle}
       src={{ src: servers[server].src, type: "application/x-mpegurl" }}
       storage={`popfilm:${mediaKey}`}
