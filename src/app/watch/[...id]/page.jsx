@@ -5,10 +5,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const IMG = "https://image.tmdb.org/t/p/original";
-const lang = { language: "it-IT" };
-
 async function movieMeta(id) {
-  const m = await tmdb.movies.details(id, undefined, lang);
+  const m = await tmdb(`/movie/${id}`);
   return {
     title: m.title,
     subtitle: m.release_date?.slice(0, 4),
@@ -19,8 +17,8 @@ async function movieMeta(id) {
 
 async function tvMeta(id, s, e) {
   const [show, season] = await Promise.all([
-    tmdb.tvShows.details(id, undefined, lang),
-    tmdb.tvSeasons.details({ tvShowID: id, seasonNumber: s }, undefined, lang),
+    tmdb(`/tv/${id}`),
+    tmdb(`/tv/${id}/season/${s}`),
   ]);
   const ep = season.episodes?.find((x) => x.episode_number === e);
   const nextInSeason = season.episodes?.find((x) => x.episode_number === e + 1);

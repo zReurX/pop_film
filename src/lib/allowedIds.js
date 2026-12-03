@@ -1,16 +1,28 @@
-export default async function allowedIds(array, mediaType=null) {
-    const films = await fetch('https://vixsrc.to/api/list/movie?lang=it').then(res => res.json())
-    const tvs = await fetch('https://vixsrc.to/api/list/tv?lang=it').then(res => res.json())
-    const allowedTvs = new Set(tvs.map(item => item.tmdb_id));
-    const allowedfilms = new Set(films.map(item => item.tmdb_id));
-    return array.filter(arr => {
-        const type = arr?.media_type ?? mediaType
-        switch(type) {
-            case 'movie':
-                return  allowedfilms.has(arr.id)
-            case 'tv':
-                return allowedTvs.has(arr.id)
-        }
-        
-    })
+// Keeps only titles vixsrc can stream. The two catalogues (~600 kB each) are
+// cached by Next for an hour and memoised per server instance.
+const LIST = (type) => `https://vixsrc.to/api/list/${type}/?lang=it`;
+const TTL = 60 * 60 * 1000;
+let cache = null;
+
+async function catalogue() {
+  if (cache && Date.now() - cache.at < TTL) return cache.sets;
+  const load = (type) =>
+    fetch(LIST(type), { next: { revalidate: 3600 } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => new Set(list.map((x) => x.tmdb_id)));
+  const pending = Promise.all([load("movie"), load("tv")]).then(
+    ([movie, tv]) => ({ movie, tv })
+  );
+  cache = { at: Date.now(), sets: pending };
+  // a failed download must not stick for an hour
+  pending.catch(() => (cache = null));
+  return pending;
+}
+
+export default async function allowedIds(array = [], mediaType = null) {
+  const sets = await catalogue();
+  return array.filter((item) => {
+    const type = item?.media_type ?? mediaType;
+    return sets[type]?.has(item.id) ?? false;
+  });
 }

@@ -4,13 +4,9 @@ import tmdb from "@/lib/tmdb";
 import ContinueRow from "./ContinueRow";
 
 const LIMIT = 20;
-const lang = { language: "it-IT" };
-
 async function toItem(row) {
   const tv = row.mediaType === "tv";
-  const m = tv
-    ? await tmdb.tvShows.details(row.tmdbId, undefined, lang)
-    : await tmdb.movies.details(row.tmdbId, undefined, lang);
+  const m = await tmdb(`/${row.mediaType}/${row.tmdbId}`);
   const image = m.backdrop_path || m.poster_path;
   return {
     id: `${row.mediaType}-${row.tmdbId}`,
