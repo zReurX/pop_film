@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Play, X } from "lucide-react";
-import Swiper from "../Swiper";
+import Rail from "../Rail";
 
 function remaining(seconds) {
   const min = Math.max(1, Math.ceil(seconds / 60));
@@ -93,8 +93,10 @@ function ContinueCard({ item }) {
 
 export default function ContinueRow({ items }) {
   return (
-    <Swiper title="Continua a guardare" film={false} wide Card={ContinueCard}>
-      {items}
-    </Swiper>
+    <Rail title="Continua a guardare" variant="wide">
+      {items.map((item) => (
+        <ContinueCard key={item.id} item={item} />
+      ))}
+    </Rail>
   );
 }

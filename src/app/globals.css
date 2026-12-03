@@ -162,3 +162,74 @@
   .pop-press { transition: none; transform: none !important; }
   .pop-countdown { animation: none; width: 100%; }
 }
+
+/* ───────── Motion system ─────────
+   Only transform/opacity animate (no layout work). Every effect rests under
+   prefers-reduced-motion and nothing starts hidden without a fallback. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* page enter: app/(DashBoard)/template.jsx remounts on every navigation */
+@keyframes pop-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: pop-rise 500ms var(--ease-out) both; }
+
+/* staggered entrance for hero copy: style={{"--i": n}} */
+.enter { animation: pop-rise 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms + 120ms); }
+
+/* sections rise in as they scroll into view; browsers without scroll-driven
+   animations simply show them */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: pop-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* slow push-in on the hero backdrop */
+@keyframes pop-kenburns { from { transform: scale(1.02); } to { transform: scale(1.1); } }
+.kenburns { animation: pop-kenburns 12s var(--ease-in-out) both; }
+
+/* loading placeholder */
+@keyframes pop-shimmer { to { transform: translateX(100%); } }
+.shimmer { position: relative; overflow: hidden; background: var(--muted); }
+.shimmer::before {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--foreground) 7%, transparent), transparent);
+  animation: pop-shimmer 1.4s infinite;
+}
+
+/* card hover: lift + image push-in, pointer devices only */
+.card-lift { transition: transform 350ms var(--ease-out), box-shadow 350ms var(--ease-out); }
+.card-zoom { transition: transform 600ms var(--ease-out), opacity 500ms ease-out; }
+@media (hover: hover) {
+  .group\/card:hover .card-lift { transform: translateY(-4px); box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.45); }
+  .group\/card:hover .card-zoom { transform: scale(1.05); }
+}
+
+/* rails */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.rail[data-fade~="start"] { --fade-l: 48px; }
+.rail[data-fade~="end"] { --fade-r: 48px; }
+.rail {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent);
+}
+
+/* sticky header picks up a shadow once the page scrolls */
+@supports (animation-timeline: scroll()) {
+  @keyframes pop-header { to { box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.35); border-color: var(--border); } }
+  .header-scroll { animation: pop-header linear both; animation-timeline: scroll(); animation-range: 0 120px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .enter, .reveal, .kenburns, .shimmer::before { animation: none !important; }
+  .card-lift, .card-zoom { transition: none; }
+  .group\/card:hover .card-lift, .group\/card:hover .card-zoom { transform: none; }
+  html { scroll-behavior: auto; }
+}
