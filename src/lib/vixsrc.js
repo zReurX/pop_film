@@ -1,4 +1,5 @@
 import proxyFetch from "./proxyFetch.js";
+import { signHlsUrl } from "./hlsProxy.js";
 
 const BASE = "https://vixsrc.to";
 
@@ -142,7 +143,11 @@ export async function getStreamUrl({
     findCreditsStart(body),
   ]);
 
-  return { servers, thumbnails, creditsAt };
+  return {
+    servers: servers.map((s) => ({ ...s, src: signHlsUrl(s.src) })),
+    thumbnails,
+    creditsAt,
+  };
 }
 
 const toSeconds = (t) =>
