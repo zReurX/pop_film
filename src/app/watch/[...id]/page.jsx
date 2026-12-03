@@ -4,12 +4,15 @@ import Player from "@/components/Player";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-const IMG = "https://image.tmdb.org/t/p/original";
+// full-screen poster: w1280 is sharp enough and a fraction of "original"
+const IMG = "https://image.tmdb.org/t/p/w1280";
+
 async function movieMeta(id) {
   const m = await tmdb(`/movie/${id}`);
   return {
     title: m.title,
     subtitle: m.release_date?.slice(0, 4),
+    overview: m.overview,
     poster: m.backdrop_path && IMG + m.backdrop_path,
     backHref: `/movie/${id}`,
   };
@@ -32,6 +35,7 @@ async function tvMeta(id, s, e) {
   return {
     title: show.name,
     subtitle: `S${s} E${e}${ep?.name ? ` · ${ep.name}` : ""}`,
+    overview: ep?.overview || show.overview,
     poster: IMG + (ep?.still_path || show.backdrop_path),
     backHref: `/tv/${id}`,
     next: next && {

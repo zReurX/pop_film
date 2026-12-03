@@ -233,3 +233,18 @@
   .group\/card:hover .card-lift, .group\/card:hover .card-zoom { transform: none; }
   html { scroll-behavior: auto; }
 }
+
+/* login backdrop: poster columns drift upwards; the list is doubled, so -50% loops seamlessly */
+@keyframes pop-drift {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+.poster-drift { animation: pop-drift var(--drift, 80s) linear infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .poster-drift { animation: none; }
+}
+
+/* watch loading bar */
+@keyframes pop-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.pop-indeterminate { animation: pop-indeterminate 1.2s var(--ease-in-out) infinite; }
+@media (prefers-reduced-motion: reduce) { .pop-indeterminate { animation: none; width: 100%; } }

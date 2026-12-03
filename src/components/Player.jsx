@@ -19,7 +19,7 @@ import {
   DefaultTooltip,
   DefaultVideoLayout,
 } from "@vidstack/react/player/layouts/default";
-import { ArrowLeft, Server, SkipForward } from "lucide-react";
+import { ArrowLeft, RotateCw, Server, SkipForward, WifiOff } from "lucide-react";
 import { Button } from "./ui/button";
 
 const IT = {
@@ -103,15 +103,28 @@ function Unavailable({ title, poster, backHref }) {
       )}
       <div className="relative flex max-w-md flex-col items-center gap-3 text-center animate-in fade-in zoom-in-95 duration-500">
         {title && <p className="text-sm text-white/60">{title}</p>}
-        <h1 className="text-3xl font-semibold">Contenuto non disponibile</h1>
+        <span className="mb-2 grid size-14 place-items-center rounded-full bg-white/10 ring-1 ring-white/15">
+          <WifiOff className="size-6 text-white/80" />
+        </span>
+        <h1 className="text-3xl font-bold tracking-tight">Contenuto non disponibile</h1>
         <p className="text-white/70">
           Lo stream non risponde in questo momento. Riprova tra poco.
         </p>
-        <div className="mt-3 flex gap-2">
-          <Button onClick={() => router.refresh()}>Riprova</Button>
-          <Button variant="secondary" onClick={back}>
-            Torna indietro
-          </Button>
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => router.refresh()}
+            className="pop-press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold text-black transition-colors hover:bg-white/85"
+          >
+            <RotateCw className="size-4" /> Riprova
+          </button>
+          <button
+            type="button"
+            onClick={back}
+            className="pop-press inline-flex h-12 items-center gap-2 rounded-full bg-white/10 px-6 font-semibold ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-white/20"
+          >
+            <ArrowLeft className="size-4" /> Torna indietro
+          </button>
         </div>
       </div>
     </div>
@@ -187,7 +200,7 @@ function NextEpisode({ next, creditsAt }) {
 
   if (!show) return null;
   return (
-    <div className="pop-next absolute right-4 bottom-24 z-20 w-72 overflow-hidden rounded-xl border border-white/10 bg-neutral-900/90 text-white shadow-2xl backdrop-blur animate-in fade-in slide-in-from-right-6 duration-500 max-sm:right-3 max-sm:bottom-20 max-sm:w-60">
+    <div className="pop-next absolute right-4 bottom-24 z-20 w-72 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/85 text-white shadow-2xl backdrop-blur animate-in fade-in slide-in-from-right-6 duration-500 max-sm:right-3 max-sm:bottom-20 max-sm:w-60">
       {next.image && (
         <img src={next.image} alt="" className="aspect-video w-full object-cover" />
       )}
@@ -291,6 +304,36 @@ function ProgressSaver({ media, next, creditsAt }) {
   return null;
 }
 
+// "Stai guardando": after a short pause the title and plot fade in over a
+// left wash, like a cinema intermission. Desktop only: phones keep the
+// centre play button clear.
+function PausedInfo({ title, subtitle, overview }) {
+  const paused = useMediaState("paused");
+  const ended = useMediaState("ended");
+  const started = useMediaState("currentTime") > 1;
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!(paused && started && !ended)) return setShow(false);
+    const t = setTimeout(() => setShow(true), 1500);
+    return () => clearTimeout(t);
+  }, [paused, started, ended]);
+
+  return (
+    <div
+      aria-hidden={!show}
+      className={`pointer-events-none absolute inset-0 z-10 hidden items-center bg-gradient-to-r from-black/85 via-black/45 to-transparent transition-opacity duration-700 md:flex ${show ? "opacity-100" : "opacity-0"}`}
+    >
+      <div className={`max-w-xl pl-12 transition-transform duration-700 ease-out lg:pl-20 ${show ? "translate-y-0" : "translate-y-3"}`}>
+        <p className="text-xs font-semibold tracking-[0.2em] text-white/60 uppercase">Stai guardando</p>
+        <h2 className="mt-3 text-4xl leading-tight font-bold text-balance text-white lg:text-5xl">{title}</h2>
+        {subtitle && <p className="mt-2 text-lg text-white/80">{subtitle}</p>}
+        {overview && <p className="mt-4 line-clamp-4 text-sm leading-relaxed text-white/70 lg:text-base">{overview}</p>}
+      </div>
+    </div>
+  );
+}
+
 function Toast({ children }) {
   return (
     <div className="absolute top-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/10 bg-neutral-900/90 py-1.5 pr-1.5 pl-4 text-sm text-white shadow-xl backdrop-blur animate-in fade-in slide-in-from-top-3 duration-300">
@@ -305,6 +348,7 @@ export default function Player({
   thumbnails,
   title,
   subtitle,
+  overview,
   poster,
   backHref = "/",
   next,
@@ -455,6 +499,7 @@ export default function Player({
         </Toast>
       )}
 
+      <PausedInfo title={title} subtitle={subtitle} overview={overview} />
       {next && <NextEpisode next={next} creditsAt={creditsAt} />}
       {saveProgress && media && (
         <ProgressSaver media={media} next={next} creditsAt={creditsAt} />
