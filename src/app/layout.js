@@ -13,10 +13,20 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// absolute URLs for share images: the production domain on Vercel, localhost otherwise
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
 export const metadata = {
+  metadataBase: new URL(site),
   title: "PopFilm",
-  description: "Servizio di streaming",
+  description: "Film e serie TV in streaming, quando vuoi tu.",
+  openGraph: { siteName: "PopFilm", locale: "it_IT", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
+
+export const viewport = { themeColor: "#0a0a0a" };
 
 export default function RootLayout({ children }) {
   return (

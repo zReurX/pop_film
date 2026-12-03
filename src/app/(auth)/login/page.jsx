@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { LoginForm } from "@/components/login-form";
+import Logo from "@/components/brand/Logo";
 import tmdb, { img } from "@/lib/tmdb";
 
 export const metadata = { title: "Accedi · PopFilm" };
@@ -48,7 +49,9 @@ export default function LoginPage() {
       </Link>
 
       <section className="w-full max-w-sm rounded-3xl border border-white/10 bg-neutral-950/70 p-7 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] backdrop-blur-2xl md:p-9">
-        <Image src="/PopFilm.png" width={132} height={62} alt="PopFilm" unoptimized priority className="enter mx-auto" />
+        <div className="enter flex justify-center">
+          <Logo size={40} onDark />
+        </div>
         <h1 className="enter mt-6 text-center text-2xl font-bold tracking-tight md:text-3xl" style={{ "--i": 1 }}>
           Bentornato
         </h1>
