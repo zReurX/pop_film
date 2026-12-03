@@ -34,6 +34,7 @@ export default function Rail({ title, action = null, variant = "poster", classNa
 
   useEffect(() => {
     const el = ref.current;
+    if (!el) return; // an empty rail renders no list
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
