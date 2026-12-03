@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import "@vidstack/react/player/styles/default/theme.css";
@@ -21,6 +21,7 @@ import {
 } from "@vidstack/react/player/layouts/default";
 import { ArrowLeft, RotateCw, Server, SkipForward, WifiOff } from "lucide-react";
 import { Button } from "./ui/button";
+import EpisodePanel, { EpisodesButton } from "./player/EpisodePanel";
 
 const IT = {
   Announcements: "Annunci",
@@ -352,6 +353,7 @@ export default function Player({
   poster,
   backHref = "/",
   next,
+  episodes = null,
   creditsAt,
   media,
   saveProgress = false,
@@ -364,6 +366,8 @@ export default function Player({
   const failedOver = useRef(false);
   const [server, setServer] = useState(0);
   const [toast, setToast] = useState(null);
+  const [episodesOpen, setEpisodesOpen] = useState(false);
+  const closeEpisodes = useCallback(() => setEpisodesOpen(false), []);
 
   useEffect(() => {
     if (!toast) return;
@@ -472,6 +476,7 @@ export default function Player({
               )}
             </>
           ),
+          beforeSettingsMenu: episodes && <EpisodesButton onClick={() => setEpisodesOpen(true)} />,
           settingsMenuItemsEnd: (
             <ServerMenu servers={servers} value={server} onChange={switchServer} />
           ),
@@ -500,6 +505,9 @@ export default function Player({
       )}
 
       <PausedInfo title={title} subtitle={subtitle} overview={overview} />
+      {episodes && (
+        <EpisodePanel data={episodes} title={title} open={episodesOpen} onClose={closeEpisodes} />
+      )}
       {next && <NextEpisode next={next} creditsAt={creditsAt} />}
       {saveProgress && media && (
         <ProgressSaver media={media} next={next} creditsAt={creditsAt} />

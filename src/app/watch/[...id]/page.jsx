@@ -3,6 +3,7 @@ import tmdb from "@/lib/tmdb";
 import Player from "@/components/Player";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { airedEpisodes } from "@/lib/catalog";
 
 // full-screen poster: w1280 is sharp enough and a fraction of "original"
 const IMG = "https://image.tmdb.org/t/p/w1280";
@@ -38,6 +39,16 @@ async function tvMeta(id, s, e) {
     overview: ep?.overview || show.overview,
     poster: IMG + (ep?.still_path || show.backdrop_path),
     backHref: `/tv/${id}`,
+    // episode panel inside the player: this season ships with the page
+    episodes: {
+      showId: Number(id),
+      season: s,
+      episode: e,
+      seasons: (show.seasons ?? [])
+        .filter((x) => x.season_number > 0 && x.episode_count > 0 && x.air_date)
+        .map(({ season_number, name, episode_count }) => ({ season_number, name, episode_count })),
+      list: airedEpisodes(season),
+    },
     next: next && {
       season: next.s,
       episode: next.e,

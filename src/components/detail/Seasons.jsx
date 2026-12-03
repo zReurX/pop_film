@@ -1,29 +1,12 @@
 "use client";
-import { useState } from "react";
 import Rail from "@/components/Rail";
 import CardEpisode from "@/components/CardEpisode/CardEpisode";
 import { cn } from "@/lib/utils";
+import useSeasonEpisodes from "./useSeasonEpisodes";
 
-// Season chips + episode rail. The first season arrives with the page; the
-// others are fetched on first open and kept.
+// Season chips + episode rail.
 export default function Seasons({ showId, seasons, initial }) {
-  const [current, setCurrent] = useState(initial.season);
-  // season number → episodes | "error"; what shows derives from `current`,
-  // so a slow answer for a season the user already left can't take over
-  const [bySeason, setBySeason] = useState({ [initial.season]: initial.episodes });
-  const episodes = bySeason[current];
-  const status = episodes === undefined ? "loading" : episodes === "error" ? "error" : "idle";
-
-  const pick = async (n) => {
-    setCurrent(n);
-    if (Array.isArray(bySeason[n])) return;
-    setBySeason((s) => ({ ...s, [n]: undefined }));
-    const result = await fetch(`/api/tv/${showId}/season/${n}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => d.episodes)
-      .catch(() => "error");
-    setBySeason((s) => ({ ...s, [n]: result }));
-  };
+  const { current, episodes, status, pick } = useSeasonEpisodes(showId, initial);
 
   return (
     <section className="reveal">
