@@ -123,3 +123,38 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Player: vidstack themed with the PopFilm logo red and Geist */
+.popfilm-player {
+  --pop-red: #d61f30;
+  --video-brand: var(--pop-red);
+  --video-font-family: var(--font-geist-sans), system-ui, sans-serif;
+  --video-border-radius: 0;
+  --media-tooltip-bg-color: rgb(23 23 23 / 0.95);
+  --media-menu-bg: rgb(23 23 23 / 0.95);
+  --media-menu-border-radius: 0.75rem;
+  aspect-ratio: auto;
+}
+
+.popfilm-player .vds-button {
+  transition: transform 150ms ease, background-color 150ms ease, opacity 150ms ease;
+}
+.popfilm-player .vds-button:hover { transform: scale(1.08); }
+.popfilm-player .vds-button:active { transform: scale(0.92); }
+
+/* readable title and back button over bright frames */
+.popfilm-player .vds-video-layout .vds-controls-group:first-child {
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent);
+}
+
+.pop-press { transition: transform 120ms ease; }
+.pop-press:active { transform: scale(0.96); }
+
+@keyframes pop-countdown { from { width: 0; } to { width: 100%; } }
+.pop-countdown { animation: pop-countdown linear forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .popfilm-player .vds-button,
+  .pop-press { transition: none; transform: none !important; }
+  .pop-countdown { animation: none; width: 100%; }
+}

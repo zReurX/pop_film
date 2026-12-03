@@ -18,11 +18,6 @@ function browserHeaders(extra = {}) {
   };
 }
 
-const RESOLUTION_MAP = {
-  "720p": "1280x720",
-  "480p": "854x480",
-};
-
 const FETCH_TIMEOUT_MS = 5000;
 
 export async function getStreamUrl({
@@ -30,7 +25,6 @@ export async function getStreamUrl({
   id,
   season,
   episode,
-  quality = "720p",
 }) {
   if (type === "tv") {
     if (!season || !episode) {
@@ -105,13 +99,23 @@ export async function getStreamUrl({
     throw new Error("Impossibile estrarre masterPlaylist.params dalla pagina embed");
   }
 
-  const playlistUrl = `${BASE}/playlist/${videoId}?token=${encodeURIComponent(
-    tokenMatch[1]
-  )}&expires=${encodeURIComponent(expiresMatch[1])}&h=1&lang=it`;
+  const playlist = new URL(`${BASE}/playlist/${videoId}`);
+  playlist.searchParams.set("token", tokenMatch[1]);
+  playlist.searchParams.set("expires", expiresMatch[1]);
+  // h=1 only when FHD is allowed, otherwise the playlist answers 403
+  if (/canPlayFHD\s*=\s*true/.test(embedHtml)) playlist.searchParams.set("h", "1");
+  playlist.searchParams.set("lang", "it");
+
+  // Same two servers the VixSrc player offers (window.streams: cf=1 / cf=0).
+  const servers = [1, 0].map((cf, i) => {
+    const url = new URL(playlist);
+    url.searchParams.set("cf", String(cf));
+    return { name: `Server ${i + 1}`, src: url.href };
+  });
 
   let playlistRes;
   try {
-    playlistRes = await fetch(playlistUrl, {
+    playlistRes = await fetch(servers[0].src, {
       cache: "no-store",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { ...browserHeaders(), Referer: embedUrl },
@@ -129,43 +133,102 @@ export async function getStreamUrl({
     throw new Error(`Playlist non è un manifest HLS: ${body.slice(0, 200)}`);
   }
 
-  const targetRes = RESOLUTION_MAP[quality];
-  if (!targetRes) {
-    throw new Error(`Qualità non supportata: ${quality}. Usa "720p" o "480p".`);
+  // The full master keeps every quality, audio track and subtitle for the player menus.
+  const thumbsUrl = embedHtml.match(/thumbnailsUrl\s*=\s*'([^']+)'/)?.[1];
+  const [thumbnails, creditsAt] = await Promise.all([
+    thumbsUrl ? loadThumbnails(thumbsUrl) : null,
+    type === "tv" ? findCreditsStart(body) : null,
+  ]);
+
+  return { servers, thumbnails, creditsAt };
+}
+
+const toSeconds = (t) =>
+  t.split(":").reduce((acc, n) => acc * 60 + Number(n), 0);
+
+async function getText(url) {
+  const res = await fetch(url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${url} ha risposto ${res.status}`);
+  return res.text();
+}
+
+// End of the last spoken line: cues that only describe music or sounds
+// ("[theme music playing]", "♪ ...") or credit the subtitlers are skipped.
+export function lastDialogueEnd(vtt) {
+  let last = null;
+  for (const block of vtt.replace(/\r/g, "").split(/\n{2,}/)) {
+    const lines = block.split("\n");
+    const i = lines.findIndex((l) => l.includes("-->"));
+    if (i === -1) continue;
+    const text = lines
+      .slice(i + 1)
+      .join("\n")
+      .replace(/<[^>]+>/g, "")
+      .replace(/^-\s*/gm, "")
+      .trim();
+    if (
+      !text ||
+      text.includes("♪") ||
+      /^[[(][^\])]*[\])]$/s.test(text) ||
+      /sottotitol|subtitl|synced|translat|www\./i.test(text)
+    )
+      continue;
+    const end = toSeconds(lines[i].split("-->")[1].trim().split(/\s/)[0]);
+    if (last === null || end > last) last = end;
   }
+  return last;
+}
 
-  const lines = body.split("\n");
-  const streamIndex = lines.findIndex(
-    (line) =>
-      line.startsWith("#EXT-X-STREAM-INF:") &&
-      line.includes(`RESOLUTION=${targetRes}`)
-  );
-  if (streamIndex === -1 || !lines[streamIndex + 1]) {
-    throw new Error(`Variante ${quality} non trovata nel master manifest`);
+// VixSrc has no credits marker (window.video.timestamps is always empty), so
+// the credits start where the dialogue ends in the full Italian or English subtitles.
+async function findCreditsStart(master) {
+  try {
+    const subs = master
+      .split("\n")
+      .filter((l) => l.includes("TYPE=SUBTITLES") && !l.includes("[Forced]"));
+    const pick =
+      subs.find((l) => l.includes('LANGUAGE="ita"')) ??
+      subs.find((l) => l.includes('LANGUAGE="eng"'));
+    const playlistUrl = pick?.match(/URI="([^"]+)"/)?.[1];
+    if (!playlistUrl) return null;
+    const vttPath = (await getText(playlistUrl))
+      .split("\n")
+      .find((l) => l.trim() && !l.startsWith("#"));
+    if (!vttPath) return null;
+    return lastDialogueEnd(await getText(new URL(vttPath.trim(), playlistUrl).href));
+  } catch {
+    return null; // the player falls back to the last 30 seconds
   }
+}
 
-  const streamLine = lines[streamIndex];
-  const variantUrl = new URL(lines[streamIndex + 1].trim(), playlistUrl).href;
-  const audioGroup = streamLine.match(/AUDIO="([^"]+)"/)?.[1];
-  if (!audioGroup) return variantUrl;
+// Some CDN edges send the VTT without CORS, so it is read here and handed to
+// the player as plain data. Sprite images load as <img>, which needs no CORS.
+export function parseThumbnailsVtt(vtt, baseUrl) {
+  const cue =
+    /([\d:.]+)\s+-->\s+([\d:.]+)\s+(\S+?)#xywh=(\d+),(\d+),(\d+),(\d+)/g;
+  return [...vtt.matchAll(cue)].map(([, start, end, file, x, y, w, h]) => ({
+    url: new URL(file, baseUrl).href,
+    startTime: toSeconds(start),
+    endTime: toSeconds(end),
+    coords: { x: Number(x), y: Number(y) },
+    width: Number(w),
+    height: Number(h),
+  }));
+}
 
-  // TV variants are video-only: keep the audio renditions in a tiny master.
-  const audioLines = lines.filter(
-    (line) =>
-      line.startsWith("#EXT-X-MEDIA:") &&
-      line.includes("TYPE=AUDIO") &&
-      line.includes(`GROUP-ID="${audioGroup}"`)
-  );
-  if (!audioLines.length) return variantUrl;
-
-  const master = [
-    "#EXTM3U",
-    ...audioLines,
-    streamLine.replace(/,SUBTITLES="[^"]*"/g, ""),
-    lines[streamIndex + 1].trim(),
-  ].join("\n");
-
-  return `data:application/vnd.apple.mpegurl;base64,${Buffer.from(
-    master
-  ).toString("base64")}`;
+async function loadThumbnails(url) {
+  try {
+    const res = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) return null;
+    const list = parseThumbnailsVtt(await res.text(), url);
+    return list.length ? list : null;
+  } catch {
+    return null; // previews are optional
+  }
 }

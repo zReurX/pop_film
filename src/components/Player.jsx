@@ -1,43 +1,393 @@
 "use client";
-import React from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
-import { MediaPlayer, MediaProvider } from "@vidstack/react";
+import {
+  Menu,
+  MediaPlayer,
+  MediaProvider,
+  Poster,
+  SeekButton,
+  useMediaState,
+} from "@vidstack/react";
 import {
   defaultLayoutIcons,
+  DefaultMenuButton,
+  DefaultMenuRadioGroup,
+  DefaultTooltip,
   DefaultVideoLayout,
 } from "@vidstack/react/player/layouts/default";
+import { ArrowLeft, Server, SkipForward } from "lucide-react";
 import { Button } from "./ui/button";
-import Link from "next/link";
 
-function Player({ link }) {
-  
-  if (!link)
-    return (
-      <div className="flex flex-col items-center gap-4">
-        <h1 className="text-4xl">Contenuto non Disponibile</h1>
-        <Button asChild>
-          <Link href="/">Torna al Home</Link>
-        </Button>
-      </div>
-    );
+const IT = {
+  Announcements: "Annunci",
+  Accessibility: "Accessibilità",
+  Audio: "Audio",
+  Auto: "Auto",
+  Boost: "Amplifica",
+  Captions: "Sottotitoli",
+  "Caption Styles": "Stile sottotitoli",
+  "Captions look like this": "I sottotitoli appariranno così",
+  Chapters: "Capitoli",
+  "Closed-Captions Off": "Sottotitoli disattivati",
+  "Closed-Captions On": "Sottotitoli attivi",
+  Connected: "Connesso",
+  Connecting: "Connessione…",
+  Continue: "Continua",
+  Default: "Predefinito",
+  Disabled: "Disattivati",
+  Disconnected: "Disconnesso",
+  "Display Background": "Sfondo",
+  Download: "Scarica",
+  "Enter Fullscreen": "Schermo intero",
+  "Exit Fullscreen": "Esci da schermo intero",
+  "Enter PiP": "Picture-in-picture",
+  "Exit PiP": "Esci da picture-in-picture",
+  Font: "Carattere",
+  Family: "Famiglia",
+  Fullscreen: "Schermo intero",
+  "Keyboard Animations": "Animazioni tastiera",
+  Loop: "Ripeti",
+  Mute: "Disattiva audio",
+  Normal: "Normale",
+  Off: "Off",
+  Pause: "Pausa",
+  Play: "Riproduci",
+  Playback: "Riproduzione",
+  Quality: "Qualità",
+  Replay: "Riguarda",
+  Reset: "Ripristina",
+  "Seek Backward": "Indietro 10 s",
+  "Seek Forward": "Avanti 10 s",
+  Seek: "Vai a",
+  Settings: "Impostazioni",
+  Speed: "Velocità",
+  Size: "Dimensione",
+  Color: "Colore",
+  Opacity: "Opacità",
+  Shadow: "Ombra",
+  Text: "Testo",
+  "Text Background": "Sfondo testo",
+  Track: "Traccia",
+  Unmute: "Attiva audio",
+  Volume: "Volume",
+};
 
+const fmt = (t) => {
+  const s = Math.floor(t % 60).toString().padStart(2, "0");
+  const m = Math.floor(t / 60) % 60;
+  const h = Math.floor(t / 3600);
+  return h ? `${h}:${m.toString().padStart(2, "0")}:${s}` : `${m}:${s}`;
+};
+
+function useBack(backHref) {
+  const router = useRouter();
+  return () =>
+    window.history.length > 1 ? router.back() : router.push(backHref);
+}
+
+function Unavailable({ title, poster, backHref }) {
+  const back = useBack(backHref);
+  const router = useRouter();
   return (
-    <MediaPlayer
-      className="h-full"
-      autoPlay
-      title="Sprite Fight"
-      onHlsError={(data) => {
-        console.log(data);
-      }}
-      storage={"player-storage"}
-      preferNativeHLS={false}
-      src={{ src: link, type: "application/vnd.apple.mpegurl" }}
-    >
-      <MediaProvider />
-      <DefaultVideoLayout icons={defaultLayoutIcons} colorScheme="dark" />
-    </MediaPlayer>
+    <div className="relative grid h-dvh w-full place-items-center overflow-hidden bg-black px-4 text-white">
+      {poster && (
+        <img
+          src={poster}
+          alt=""
+          className="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-xl"
+        />
+      )}
+      <div className="relative flex max-w-md flex-col items-center gap-3 text-center animate-in fade-in zoom-in-95 duration-500">
+        {title && <p className="text-sm text-white/60">{title}</p>}
+        <h1 className="text-3xl font-semibold">Contenuto non disponibile</h1>
+        <p className="text-white/70">
+          Lo stream non risponde in questo momento. Riprova tra poco.
+        </p>
+        <div className="mt-3 flex gap-2">
+          <Button onClick={() => router.refresh()}>Riprova</Button>
+          <Button variant="secondary" onClick={back}>
+            Torna indietro
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 
-export default Player;
+function TopBar({ backHref }) {
+  const back = useBack(backHref);
+  return (
+    <DefaultTooltip content="Indietro" placement="bottom start">
+      <button className="vds-button" onClick={back} aria-label="Indietro">
+        <ArrowLeft className="vds-icon" />
+      </button>
+    </DefaultTooltip>
+  );
+}
+
+function ServerMenu({ servers, value, onChange }) {
+  if (servers.length < 2) return null;
+  return (
+    <Menu.Root className="vds-server-menu vds-menu">
+      <DefaultMenuButton label="Server" hint={servers[value].name} Icon={Server} />
+      <Menu.Items className="vds-menu-items">
+        <DefaultMenuRadioGroup
+          value={String(value)}
+          options={servers.map((s, i) => ({ label: s.name, value: String(i) }))}
+          onChange={(v) => onChange(Number(v))}
+        />
+      </Menu.Items>
+    </Menu.Root>
+  );
+}
+
+const COUNTDOWN = 10;
+
+function NextEpisode({ next, creditsAt }) {
+  const router = useRouter();
+  const currentTime = useMediaState("currentTime");
+  const duration = useMediaState("duration");
+  const paused = useMediaState("paused");
+  const ended = useMediaState("ended");
+  const [dismissed, setDismissed] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
+  const [count, setCount] = useState(COUNTDOWN);
+
+  // creditsAt comes from the subtitles; without it, fall back to the last 30 s
+  const start = creditsAt && creditsAt < duration ? creditsAt : duration - 30;
+  const inCredits = duration > 60 && currentTime >= start;
+  // "Guarda i titoli" hides the card until the episode really ends
+  const show = ended || (inCredits && !dismissed);
+  const ticking = show && !cancelled && (ended || !paused);
+
+  // seeking back before the credits re-arms the card
+  useEffect(() => {
+    if (!inCredits && !ended) {
+      setCount(COUNTDOWN);
+      setDismissed(false);
+      setCancelled(false);
+    }
+  }, [inCredits, ended]);
+
+  const watchCredits = () => {
+    setDismissed(true);
+    setCount(COUNTDOWN); // a fresh countdown when the episode ends
+  };
+
+  useEffect(() => {
+    if (!ticking) return;
+    if (count === 0) return router.push(next.href);
+    const t = setTimeout(() => setCount((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [ticking, count, next.href, router]);
+
+  if (!show) return null;
+  return (
+    <div className="pop-next absolute right-4 bottom-24 z-20 w-72 overflow-hidden rounded-xl border border-white/10 bg-neutral-900/90 text-white shadow-2xl backdrop-blur animate-in fade-in slide-in-from-right-6 duration-500 max-sm:right-3 max-sm:bottom-20 max-sm:w-60">
+      {next.image && (
+        <img src={next.image} alt="" className="aspect-video w-full object-cover" />
+      )}
+      <div className="flex flex-col gap-3 p-3">
+        <div>
+          <p className="text-xs tracking-wide text-white/60 uppercase">
+            Prossimo episodio
+          </p>
+          <p className="line-clamp-2 font-medium">{next.label}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button asChild className="pop-press relative flex-1 overflow-hidden bg-[var(--pop-red)] text-white hover:bg-[var(--pop-red)]/90">
+            <Link href={next.href}>
+              {!cancelled && (
+                <span
+                  key={ended ? "end" : "credits"}
+                  className="pop-countdown absolute inset-y-0 left-0 bg-white/20"
+                  style={{
+                    animationDuration: `${COUNTDOWN}s`,
+                    animationPlayState: ticking ? "running" : "paused",
+                  }}
+                />
+              )}
+              <SkipForward className="relative" />
+              <span className="relative">
+                {cancelled ? "Riproduci" : `Avvio tra ${count}`}
+              </span>
+            </Link>
+          </Button>
+          {ended ? (
+            !cancelled && (
+              <Button variant="secondary" className="pop-press" onClick={() => setCancelled(true)}>
+                Annulla
+              </Button>
+            )
+          ) : (
+            <Button variant="secondary" className="pop-press" onClick={watchCredits}>
+              Guarda i titoli
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Toast({ children }) {
+  return (
+    <div className="absolute top-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/10 bg-neutral-900/90 py-1.5 pr-1.5 pl-4 text-sm text-white shadow-xl backdrop-blur animate-in fade-in slide-in-from-top-3 duration-300">
+      {children}
+    </div>
+  );
+}
+
+export default function Player({
+  mediaKey,
+  servers,
+  thumbnails,
+  title,
+  subtitle,
+  poster,
+  backHref = "/",
+  next,
+  creditsAt,
+}) {
+  const player = useRef(null);
+  const resumeAt = useRef(null);
+  const failedOver = useRef(false);
+  const [server, setServer] = useState(0);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // vidstack re-adds every hls subtitle track when hls.js switches level or
+  // audio, doubling the captions menu: keep only the first track per id.
+  useEffect(() => {
+    const list = player.current?.textTracks;
+    if (!list) return;
+    const dedupe = ({ detail: track }) => {
+      if (list.toArray().filter((t) => t.id === track.id).length > 1)
+        list.remove(track);
+    };
+    list.addEventListener("add", dedupe);
+    return () => list.removeEventListener("add", dedupe);
+  }, [server]);
+
+  if (!servers?.length)
+    return <Unavailable title={title} poster={poster} backHref={backHref} />;
+
+  const switchServer = (i) => {
+    resumeAt.current = player.current?.currentTime || null;
+    setServer(i);
+  };
+
+  const onFatal = () => {
+    if (failedOver.current || servers.length < 2) return;
+    failedOver.current = true;
+    const other = server === 0 ? 1 : 0;
+    switchServer(other);
+    setToast({ text: `Problemi di rete, passato a ${servers[other].name}` });
+  };
+
+  const onCanPlay = () => {
+    const p = player.current;
+    if (!p) return;
+    if (resumeAt.current) {
+      p.currentTime = resumeAt.current;
+      resumeAt.current = null;
+    } else if (p.currentTime > 10 && p.duration - p.currentTime > 60) {
+      // restored from the per-title storage below
+      setToast({ text: `Ripreso da ${fmt(p.currentTime)}`, restart: true });
+    }
+  };
+
+  const fullTitle = subtitle ? `${title} · ${subtitle}` : title;
+
+  return (
+    <MediaPlayer
+      ref={player}
+      className="popfilm-player h-dvh w-full bg-black"
+      title={fullTitle}
+      src={{ src: servers[server].src, type: "application/x-mpegurl" }}
+      storage={`popfilm:${mediaKey}`}
+      autoPlay
+      playsInline
+      crossOrigin
+      keyTarget="document"
+      streamType="on-demand"
+      onCanPlay={onCanPlay}
+      onHlsError={(e) => e.fatal && onFatal()}
+      onError={onFatal}
+    >
+      <MediaProvider>
+        {poster && <Poster className="vds-poster" src={poster} alt="" />}
+      </MediaProvider>
+
+      <DefaultVideoLayout
+        icons={defaultLayoutIcons}
+        colorScheme="dark"
+        thumbnails={thumbnails ?? undefined}
+        seekStep={10}
+        translations={IT}
+        playbackRates={[0.5, 0.75, 1, 1.25, 1.5, 2]}
+        slots={{
+          topControlsGroupStart: <TopBar backHref={backHref} />,
+          beforePlayButton: (
+            <DefaultTooltip content="Indietro 10 s">
+              <SeekButton className="vds-button" seconds={-10}>
+                <defaultLayoutIcons.SeekButton.Backward className="vds-icon" />
+              </SeekButton>
+            </DefaultTooltip>
+          ),
+          afterPlayButton: (
+            <>
+              <DefaultTooltip content="Avanti 10 s">
+                <SeekButton className="vds-button" seconds={10}>
+                  <defaultLayoutIcons.SeekButton.Forward className="vds-icon" />
+                </SeekButton>
+              </DefaultTooltip>
+              {next && (
+                <DefaultTooltip content={`Prossimo: ${next.label}`}>
+                  <Link href={next.href} className="vds-button" aria-label="Prossimo episodio">
+                    <SkipForward className="vds-icon" />
+                  </Link>
+                </DefaultTooltip>
+              )}
+            </>
+          ),
+          settingsMenuItemsEnd: (
+            <ServerMenu servers={servers} value={server} onChange={switchServer} />
+          ),
+        }}
+      />
+
+      {toast && (
+        <Toast>
+          <span>{toast.text}</span>
+          {toast.restart ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="pop-press h-7 rounded-full"
+              onClick={() => {
+                player.current.currentTime = 0;
+                setToast(null);
+              }}
+            >
+              Ricomincia
+            </Button>
+          ) : (
+            <span className="w-2" />
+          )}
+        </Toast>
+      )}
+
+      {next && <NextEpisode next={next} creditsAt={creditsAt} />}
+    </MediaPlayer>
+  );
+}
