@@ -1,43 +1,15 @@
-import HeroInfo from "@/components/HeroInfo";
-import Swiper from "@/components/Swiper";
-import allowedIds from "@/lib/allowedIds";
-import tmdb from "@/lib/tmdb";
-import { use } from "react";
+import DetailView, { detailMetadata } from "@/components/detail/DetailView";
 
-function Tv({ params }) {
-  const { id } = use(params);
-  const serie = use(tmdb.tvShows.details(id));
+export const revalidate = 3600;
+// rendered on first visit, then cached for an hour (ISR)
+export const generateStaticParams = () => [];
 
-  serie.media_type = "tv";
-
-  const seasons = serie?.seasons;
-
-  const entries = seasons.map((s) => {
-    const data = use(
-      tmdb.tvSeasons.details(
-        { tvShowID: id, seasonNumber: s.season_number },
-        null,
-        { language: "it-IT" }
-      )
-    );
-    return [s.season_number, data.episodes];
-  });
-
-  const episodes = Object.fromEntries(entries);
-
-  const recommendations = use(
-    tmdb.tvShows
-      .recommendations(id, { language: "it-IT" })
-      .then((res) => allowedIds(res.results))
-  );
-  return (
-    <>
-      <HeroInfo movie={serie} seasons={seasons} episodes={episodes} />
-      <div className="mx-2">
-        <Swiper title="Raccomandati">{recommendations}</Swiper>
-      </div>
-    </>
-  );
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  return detailMetadata("tv", id);
 }
 
-export default Tv;
+export default async function Page({ params }) {
+  const { id } = await params;
+  return <DetailView type="tv" id={id} />;
+}

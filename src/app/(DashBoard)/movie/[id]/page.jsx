@@ -1,28 +1,15 @@
-import HeroInfo from "@/components/HeroInfo";
-import Swiper from "@/components/Swiper";
+import DetailView, { detailMetadata } from "@/components/detail/DetailView";
 
-import allowedIds from "@/lib/allowedIds";
-import tmdb from "@/lib/tmdb";
-import { use } from "react";
+export const revalidate = 3600;
+// rendered on first visit, then cached for an hour (ISR)
+export const generateStaticParams = () => [];
 
-function Movie({ params }) {
-  const { id } = use(params);
-  const movieDetails = use(tmdb.movies.details(id, undefined, "it-IT"));
-
-  const moviesRecommendations = use(
-    tmdb.movies
-      .recommendations(id, { language: "it-IT" })
-      .then((res) => allowedIds(res.results))
-  );
-
-  return (
-    <main>
-      <HeroInfo movie={movieDetails} />
-      <div className="mx-2">
-        <Swiper title="Raccomandati">{moviesRecommendations}</Swiper>
-      </div>
-    </main>
-  );
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  return detailMetadata("movie", id);
 }
 
-export default Movie;
+export default async function Page({ params }) {
+  const { id } = await params;
+  return <DetailView type="movie" id={id} />;
+}
