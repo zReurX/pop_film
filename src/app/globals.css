@@ -124,9 +124,13 @@
   }
 }
 
+/* PopFilm logo red, used by the player and the progress bars */
+:root {
+  --pop-red: #d61f30;
+}
+
 /* Player: vidstack themed with the PopFilm logo red and Geist */
 .popfilm-player {
-  --pop-red: #d61f30;
   --video-brand: var(--pop-red);
   --video-font-family: var(--font-geist-sans), system-ui, sans-serif;
   --video-border-radius: 0;

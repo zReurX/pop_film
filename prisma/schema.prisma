@@ -80,15 +80,20 @@ model Authenticator {
   @@id([userId, credentialID])
 }
 
+// One row per title the user is watching: a series keeps its latest episode.
 model StartWatch {
-  startWatchId String @id @default(cuid())
+  startWatchId String   @id @default(cuid())
   userId       String
+  mediaType    String   @default("movie") // "movie" | "tv": TMDB ids overlap between the two
   tmdbId       Int
   seasonId     Int?
   episodeId    Int?
-  currentTime  Int
+  currentTime  Int // seconds
+  duration     Int      @default(0) // seconds, 0 = not started yet (next episode queued)
+  updatedAt    DateTime @default(now()) @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, startWatchId])
+  @@unique([userId, mediaType, tmdbId])
+  @@index([userId, updatedAt])
 }

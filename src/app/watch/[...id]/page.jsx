@@ -1,6 +1,8 @@
 import { getStreamUrl } from "@/lib/vixsrc";
 import tmdb from "@/lib/tmdb";
 import Player from "@/components/Player";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
 const IMG = "https://image.tmdb.org/t/p/original";
 const lang = { language: "it-IT" };
@@ -35,6 +37,8 @@ async function tvMeta(id, s, e) {
     poster: IMG + (ep?.still_path || show.backdrop_path),
     backHref: `/tv/${id}`,
     next: next && {
+      season: next.s,
+      episode: next.e,
       href: `/watch/${id}/${next.s}/${next.e}`,
       label: `S${next.s} E${next.e}${next.name ? ` · ${next.name}` : ""}`,
       image: next.still && `https://image.tmdb.org/t/p/w300${next.still}`,
@@ -42,21 +46,46 @@ async function tvMeta(id, s, e) {
   };
 }
 
+// Saved position for this exact movie or episode (logged-in users only).
+async function savedTime(userId, type, tmdbId, s, e) {
+  if (!userId) return null;
+  const row = await prisma.startWatch
+    .findUnique({
+      where: { userId_mediaType_tmdbId: { userId, mediaType: type, tmdbId } },
+    })
+    .catch(() => null); // resume is a bonus: never block playback on the db
+  if (!row || (type === "tv" && (row.seasonId !== s || row.episodeId !== e)))
+    return null;
+  return row.currentTime;
+}
+
 async function page({ params }) {
   const { id } = await params;
   const [tmdbId, s, e] = id;
   const type = id.length > 1 ? "tv" : "movie";
+  const media = {
+    type,
+    id: Number(tmdbId),
+    season: type === "tv" ? Number(s) : null,
+    episode: type === "tv" ? Number(e) : null,
+  };
+  const session = await auth();
+  const userId = session?.user?.id;
 
-  const [stream, meta] = await Promise.all([
+  const [stream, meta, startTime] = await Promise.all([
     getStreamUrl({ type, id: tmdbId, season: s, episode: e }).catch(() => null),
     (type === "tv" ? tvMeta(tmdbId, Number(s), Number(e)) : movieMeta(tmdbId))
       // metadata is cosmetic: the video still plays without it
       .catch(() => ({ title: "", backHref: "/" })),
+    savedTime(userId, type, media.id, media.season, media.episode),
   ]);
 
   return (
     <Player
       key={id.join("/")}
+      media={media}
+      saveProgress={Boolean(userId)}
+      startTime={startTime}
       mediaKey={id.join("-")}
       servers={stream?.servers}
       thumbnails={stream?.thumbnails}

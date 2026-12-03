@@ -14,10 +14,29 @@ const Wrapper = ({wrap, children}) => {
 }
 
 
+const POSTER_BREAKPOINTS = {
+  320: { slidesPerView: 2 }, // telefoni piccoli
+  480: { slidesPerView: 3 }, // telefoni grandi
+  640: { slidesPerView: 3 }, // piccoli tablet
+  768: { slidesPerView: 4 }, // tablet
+  1024: { slidesPerView: 5 }, // desktop piccoli
+  1280: { slidesPerView: 5 }, // desktop medi/grandi
+};
+
+// 16:9 cards: the next one peeks in on phones to hint at scrolling
+const WIDE_BREAKPOINTS = {
+  320: { slidesPerView: 1.25 },
+  640: { slidesPerView: 2.2 },
+  1024: { slidesPerView: 3 },
+  1280: { slidesPerView: 4 },
+};
+
 function Swiper({
   title = null,
   spaceBetween = 12,
   film = true,
+  Card = null,
+  wide = false,
   children,
 }) {
   return (
@@ -30,19 +49,18 @@ function Swiper({
         modules={[Navigation, FreeMode, A11y, Virtual]}
         spaceBetween={spaceBetween}
         freeMode={true}
-        breakpoints={{
-          320: { slidesPerView: 2 }, // telefoni piccoli
-          480: { slidesPerView: 3 }, // telefoni grandi
-          640: { slidesPerView: 3 }, // piccoli tablet
-          768: { slidesPerView: 4 }, // tablet
-          1024: { slidesPerView: 5 }, // desktop piccoli
-          1280: { slidesPerView: 5 }, // desktop medi/grandi
-        }}
+        breakpoints={wide ? WIDE_BREAKPOINTS : POSTER_BREAKPOINTS}
         navigation
       >
         {children.map((item) => (
           <SwiperSlide key={item?.id}>
-            {film ? <CardFilm media={item} /> : <CardEpisode ep={item} />}
+            {Card ? (
+              <Card item={item} />
+            ) : film ? (
+              <CardFilm media={item} />
+            ) : (
+              <CardEpisode ep={item} />
+            )}
           </SwiperSlide>
         ))}
       </SwiperBase>

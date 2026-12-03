@@ -234,6 +234,63 @@ function NextEpisode({ next, creditsAt }) {
   );
 }
 
+const SAVE_EVERY_MS = 15000;
+
+// Saves the position for logged-in users: every 15 s while playing, on pause
+// and when leaving. From the credits on the title counts as watched: a series
+// moves on to the next episode, a movie leaves "continue watching".
+function ProgressSaver({ media, next, creditsAt }) {
+  const currentTime = useMediaState("currentTime");
+  const duration = useMediaState("duration");
+  const paused = useMediaState("paused");
+  const last = useRef({ time: 0, duration: 0 });
+  const finished = useRef(false);
+  last.current = { time: currentTime, duration };
+
+  const send = (body, beacon) => {
+    const payload = JSON.stringify({ ...media, ...body });
+    if (beacon && navigator.sendBeacon) navigator.sendBeacon("/api/progress", payload);
+    else fetch("/api/progress", { method: "POST", body: payload, keepalive: true }).catch(() => {});
+  };
+  const save = (beacon) => {
+    const { time, duration: d } = last.current;
+    if (!finished.current && d > 0) send({ time, duration: d }, beacon);
+  };
+
+  const end = creditsAt && creditsAt < duration ? creditsAt : duration * 0.95;
+  useEffect(() => {
+    if (!(duration > 60)) return;
+    if (!finished.current && currentTime >= end) {
+      finished.current = true;
+      send({
+        time: currentTime,
+        duration,
+        finished: true,
+        next: next && { season: next.season, episode: next.episode },
+      });
+    } else if (finished.current && currentTime < end - 5) {
+      finished.current = false; // seeked back: back to saving the position
+    }
+  });
+
+  useEffect(() => {
+    if (paused) return save();
+    const t = setInterval(save, SAVE_EVERY_MS);
+    return () => clearInterval(t);
+  }, [paused]);
+
+  useEffect(() => {
+    const leave = () => save(true);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave(); // in-app navigation unmounts the player without a pagehide
+    };
+  }, []);
+
+  return null;
+}
+
 function Toast({ children }) {
   return (
     <div className="absolute top-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/10 bg-neutral-900/90 py-1.5 pr-1.5 pl-4 text-sm text-white shadow-xl backdrop-blur animate-in fade-in slide-in-from-top-3 duration-300">
@@ -252,9 +309,14 @@ export default function Player({
   backHref = "/",
   next,
   creditsAt,
+  media,
+  saveProgress = false,
+  startTime = null,
 }) {
   const player = useRef(null);
   const resumeAt = useRef(null);
+  // the saved position is applied once, on the first canplay
+  const resumeChecked = useRef(false);
   const failedOver = useRef(false);
   const [server, setServer] = useState(0);
   const [toast, setToast] = useState(null);
@@ -298,11 +360,17 @@ export default function Player({
     const p = player.current;
     if (!p) return;
     if (resumeAt.current) {
-      p.currentTime = resumeAt.current;
+      p.currentTime = resumeAt.current; // server switch keeps the position
       resumeAt.current = null;
-    } else if (p.currentTime > 10 && p.duration - p.currentTime > 60) {
-      // restored from the per-title storage below
-      setToast({ text: `Ripreso da ${fmt(p.currentTime)}`, restart: true });
+      return;
+    }
+    if (resumeChecked.current) return;
+    resumeChecked.current = true;
+    // the account's position wins over the one this browser stored locally
+    const t = startTime ?? p.currentTime;
+    if (t > 10 && p.duration - t > 60) {
+      if (startTime) p.currentTime = startTime;
+      setToast({ text: `Ripreso da ${fmt(t)}`, restart: true });
     }
   };
 
@@ -388,6 +456,9 @@ export default function Player({
       )}
 
       {next && <NextEpisode next={next} creditsAt={creditsAt} />}
+      {saveProgress && media && (
+        <ProgressSaver media={media} next={next} creditsAt={creditsAt} />
+      )}
     </MediaPlayer>
   );
 }

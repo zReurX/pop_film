@@ -137,7 +137,7 @@ export async function getStreamUrl({
   const thumbsUrl = embedHtml.match(/thumbnailsUrl\s*=\s*'([^']+)'/)?.[1];
   const [thumbnails, creditsAt] = await Promise.all([
     thumbsUrl ? loadThumbnails(thumbsUrl) : null,
-    type === "tv" ? findCreditsStart(body) : null,
+    findCreditsStart(body),
   ]);
 
   return { servers, thumbnails, creditsAt };

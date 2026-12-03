@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { signIn } from "@/lib/auth"
+import { devLogin } from "@/lib/devLogin"
 
 export function LoginForm({
   className,
@@ -56,6 +57,16 @@ export function LoginForm({
                   Login with Google
                 </Button>
               </form>
+              {process.env.NODE_ENV === "development" && (
+                <form action={devLogin} className="flex flex-col gap-2 border-t pt-4">
+                  <Button variant="secondary" type="submit" className="w-full">
+                    Entra come utente di test
+                  </Button>
+                  <p className="text-center text-xs text-muted-foreground">
+                    Solo in sviluppo · dev@popfilm.test
+                  </p>
+                </form>
+              )}
             </div>
           </div>
         </CardContent>
