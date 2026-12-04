@@ -5,10 +5,10 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/scrollbar";
 import CardFilm from "./CardFilm";
-import CardEpisode from "./CardEpisode/CardEpisode";
-import type { TmdbMedia, Episode } from "@/types/tmdb";
 import React from "react";
-import { MovieWithMediaType, PopularTvShowResult, Recommendation, TV, TVWithMediaType } from "tmdb-ts";
+import { Episode } from "tmdb-ts";
+import { GenericMedia } from "@/types/tmdb";
+import CardEpisode from "./CardEpisode";
 
 interface WrapperProps {
   wrap: boolean;
@@ -20,26 +20,23 @@ const Wrapper = ({ wrap, children }: WrapperProps) => {
   return <div>{children}</div>;
 };
 
-// Tipo minimo compatibile con TmdbMedia, Recommendation e altri tipi tmdb-ts
-type SwiperMediaItem = Partial<TmdbMedia> & { id: number };
-
-interface SwiperProps {
-  title?: string | null;
-  spaceBetween?: number;
+interface SwiperProps<T> {
+  readonly title?: string | null;
+  readonly spaceBetween?: number;
   /** true = mostra CardFilm, false = mostra CardEpisode */
-  film?: boolean;
-  overflow?: string;
+  readonly film?: boolean;
+  readonly overflow?: string;
   /** Accetta TmdbMedia[], Recommendation[], Episode[] */
-  items: Array<MovieWithMediaType | TVWithMediaType | Episode | Recommendation | TV | PopularTvShowResult>;
+  readonly items: T[];
 }
 
-function Swiper({
+function Swiper<T extends GenericMedia | Episode>({
   title = null,
   spaceBetween = 12,
   film = true,
   overflow = "visible",
   items,
-}: SwiperProps) {
+}: SwiperProps<T>) {
   return (
     <Wrapper wrap={film}>
       {title && <h2 className="font-bold text-2xl mb-2">{title}</h2>}
@@ -60,10 +57,11 @@ function Swiper({
       >
         {items.map((item) => (
           <SwiperSlide key={item.id}>
-            {film
-              ? <CardFilm media={item as MovieWithMediaType | TVWithMediaType | Recommendation} />
-              : <CardEpisode ep={item as Episode} />
-            }
+            {"episode_number" in item ? (
+              <CardEpisode ep={item as Episode} />
+            ) : (
+              <CardFilm media={item as GenericMedia} />
+            )}
           </SwiperSlide>
         ))}
       </SwiperBase>

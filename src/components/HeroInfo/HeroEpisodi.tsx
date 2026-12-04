@@ -10,36 +10,37 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import Swiper from "../Swiper";
-import type { Season, Episode, EpisodesMap } from "@/types/tmdb";
+import { Episode, Season } from "tmdb-ts";
 
 interface HeroEpisodiProps {
-  seasons: Season[] | null;
-  episodes: EpisodesMap | null;
+  readonly seasons: Season[];
+  readonly episodes: Episode[][];
 }
 
 function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
   const validSeasons = useMemo(
-    () => seasons?.filter((s) => s.season_number !== 0) ?? [],
+    () => seasons.filter((s) => s.season_number !== 0) ?? [],
     [seasons],
   );
 
-  const [selected, setSelected] = useState<number>(
-    validSeasons[0]?.season_number ?? 1,
-  );
+  const [selected, setSelected] = useState<number>(0);
+
   const dateNow = new Date().toISOString().split("T")[0];
 
-  const availableEpisodes = useMemo<EpisodesMap>(() => {
-    const filtered: EpisodesMap = {};
-    Object.entries(episodes ?? {}).forEach(([key, value]) => {
-      filtered[Number(key)] = value.filter((e) => e.air_date <= dateNow);
-    });
-    return filtered;
-  }, [episodes, dateNow]);
+  const availableEpisodes = useMemo(
+    () =>
+      episodes.map((eps) => {
+        return eps.filter((e) => e.air_date <= dateNow);
+      }),
+    [episodes, dateNow],
+  );
 
   const items = useMemo(
     () => availableEpisodes[selected] ?? [],
     [availableEpisodes, selected],
   );
+
+  const seasonNumber = validSeasons[selected].season_number
 
   if (validSeasons.length === 0) return null;
 
@@ -47,7 +48,7 @@ function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
     <div className="flex-1 overflow-hidden space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <h2 className="text-xl md:text-2xl font-black uppercase tracking-wider">
-          Stagione {selected}
+          Stagione {seasonNumber}
         </h2>
 
         <Select
@@ -60,12 +61,12 @@ function HeroEpisodi({ seasons, episodes }: HeroEpisodiProps) {
           <SelectContent className="backdrop-blur-xl rounded-2xl">
             <SelectGroup>
               {validSeasons.map((s) => {
-                const count = availableEpisodes[s.season_number]?.length ?? 0;
+                const count = items?.length ?? 0;
                 if (count === 0) return null;
                 return (
                   <SelectItem
                     key={s.id ?? s.season_number}
-                    value={s.season_number.toString()}
+                    value={(s.season_number - 1).toString()}
                     className="font-medium rounded-lg"
                   >
                     {s.name} ({count} Episodi)

@@ -1,8 +1,8 @@
-import type { TmdbMedia } from "@/types/tmdb";
+import { type GenericMedia } from "@/types/tmdb";
 
 interface InfoItemProps {
-  label: string;
-  value: string | number | null | undefined;
+  readonly label: string;
+  readonly value?: string | number | null;
 }
 
 function InfoItem({ label, value }: InfoItemProps) {
@@ -17,13 +17,11 @@ function InfoItem({ label, value }: InfoItemProps) {
   );
 }
 
-interface HeroDettagliProps {
-  movie: TmdbMedia;
-}
-
-function HeroDettagli({ movie }: HeroDettagliProps) {
-  const isTV = !!movie.first_air_date;
-
+function HeroDettagli({
+  movie,
+}: {
+  readonly movie: GenericMedia;
+}) {
   const formatCurrency = (amount: number | undefined): string | null => {
     if (!amount) return null;
     return new Intl.NumberFormat("en-US", {
@@ -33,36 +31,46 @@ function HeroDettagli({ movie }: HeroDettagliProps) {
     }).format(amount);
   };
 
-  const runtime = movie.runtime
+  const isTV = movie.media_type === "tv";
+
+  const runtime = !isTV && "runtime" in movie && movie.runtime
     ? `${movie.runtime} min`
-    : movie.episode_run_time?.[0]
-    ? `${movie.episode_run_time[0]} min`
-    : null;
+    : isTV && "episode_run_time" in movie && movie.episode_run_time?.[0]
+      ? `${movie.episode_run_time[0]} min`
+      : null;
 
   return (
     <div className="flex-1">
-      
       <div className="max-w-2xl grid grid-cols-2 md:grid-cols-3 gap-y-8 gap-x-12 animate-in fade-in slide-in-from-left-4 duration-500">
-        <InfoItem label="Stato" value={movie.status === "Released" ? "Rilasciato" : movie.status} />
+        <InfoItem
+          label="Stato"
+          value={movie.status === "Released" ? "Rilasciato" : movie.status}
+        />
         <InfoItem label="Durata" value={runtime} />
-        <InfoItem label="Lingua Originale" value={movie.original_language?.toUpperCase()} />
+        <InfoItem
+          label="Lingua Originale"
+          value={movie.original_language?.toUpperCase()}
+        />
 
         <InfoItem
           label="Generi"
-          value={movie.genres?.map((g) => g.name).join(", ")}
+          value={movie.genres?.map((g: any) => g.name).join(", ")}
         />
 
         {isTV ? (
           <>
-            <InfoItem label="Stagioni" value={movie.number_of_seasons} />
-            <InfoItem label="Episodi" value={movie.number_of_episodes} />
-            <InfoItem label="Network" value={movie.networks?.map((n) => n.name).join(", ")} />
+            <InfoItem label="Stagioni" value={"number_of_seasons" in movie ? movie.number_of_seasons : null} />
+            <InfoItem label="Episodi" value={"number_of_episodes" in movie ? movie.number_of_episodes : null} />
+            <InfoItem
+              label="Network"
+              value={"networks" in movie ? movie.networks?.map((n: any) => n.name).join(", ") : null}
+            />
           </>
         ) : (
           <>
-            <InfoItem label="Budget" value={formatCurrency(movie.budget)} />
-            <InfoItem label="Incasso" value={formatCurrency(movie.revenue)} />
-            <InfoItem label="Data d'uscita" value={movie.release_date} />
+            <InfoItem label="Budget" value={"budget" in movie ? formatCurrency(movie.budget) : null} />
+            <InfoItem label="Incasso" value={"revenue" in movie ? formatCurrency(movie.revenue) : null} />
+            <InfoItem label="Data d'uscita" value={"release_date" in movie ? movie.release_date : null} />
           </>
         )}
 
@@ -71,7 +79,7 @@ function HeroDettagli({ movie }: HeroDettagliProps) {
             Produzione
           </h3>
           <div className="flex flex-wrap gap-4">
-            {movie.production_companies?.map((company) => (
+            {movie.production_companies?.map((company: any) => (
               <div
                 key={company.id}
                 className="flex items-center gap-2 bg-primary px-3 py-1.5 rounded-lg border border-accent/5"
@@ -83,7 +91,9 @@ function HeroDettagli({ movie }: HeroDettagliProps) {
                     className="h-4 object-contain invert dark:invert-0"
                   />
                 )}
-                <span className="text-xs font-bold text-primary-foreground">{company.name}</span>
+                <span className="text-xs font-bold text-primary-foreground">
+                  {company.name}
+                </span>
               </div>
             ))}
           </div>

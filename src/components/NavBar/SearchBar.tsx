@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useDebounceValue } from "usehooks-ts";
 import { Button } from "@/components/ui/button";
-import { FaSearch } from "react-icons/fa";
 import Image from "next/image";
 import {
   CommandDialog,
@@ -15,38 +14,39 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
-import { SearchMovies } from "@/app/(DashBoard)/search/SearchMovies";
-import { tmdbImageUrl } from "@/lib/tmdbImage";
-import type { TmdbMedia } from "@/types/tmdb";
-import { Film, Tv, Loader2, ArrowRight } from "lucide-react";
+import { Film, Tv, Loader2, ArrowRight, Search, CloudCog } from "lucide-react";
+import { searchMulti } from "@/lib/tmdb";
+import { GenericMedia } from "@/types/tmdb";
+import { tmdbImageUrl } from "@/lib/utils";
 
 function SearchBar() {
   const [open, setOpen] = useState<boolean>(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<TmdbMedia[]>([]);
+  const [results, setResults] = useState<GenericMedia[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const [debouncedQuery] = useDebounceValue(query, 500);
 
-  useEffect(() => {
-    const search = async () => {
+  const search = useCallback(async () => {
       if (!debouncedQuery.trim()) {
         setResults([]);
         return;
       }
       setIsLoading(true);
       try {
-        const data = await SearchMovies(debouncedQuery);
-        setResults(data || []);
+        const data = await searchMulti({ query: debouncedQuery });
+        setResults(data.results);
       } catch (error) {
         console.error("Search error:", error);
         setResults([]);
       } finally {
         setIsLoading(false);
       }
-    };
+    }, [debouncedQuery])
+
+  useEffect(() => {
     search();
-  }, [debouncedQuery]);
+  }, [search]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -59,9 +59,8 @@ function SearchBar() {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  const handleSelect = (media: TmdbMedia) => {
-    const type = media.media_type || (media.first_air_date ? "tv" : "movie");
-    router.push(`/${type}/${media.id}`);
+  const handleSelect = (media: GenericMedia) => {
+    router.push(`/${media.media_type}/${media.id}`);
     setOpen(false);
     setQuery("");
     setResults([]);
@@ -74,17 +73,26 @@ function SearchBar() {
     setResults([]);
   };
 
-  const getMediaType = (media: TmdbMedia) => {
-    return media.media_type || (media.first_air_date ? "tv" : "movie");
+  const getYear = (media: GenericMedia) => {
+    let date = null;
+    switch (media.media_type) {
+      case "movie":
+        date = media.release_date;
+        break;
+      case "tv":
+        date = media.first_air_date;
+        break;
+    }
+    return date && new Date(date).getFullYear();
   };
 
-  const getYear = (media: TmdbMedia) => {
-    const date = media.release_date || media.first_air_date;
-    return date ? new Date(date).getFullYear() : "";
-  };
-
-  const getTitle = (media: TmdbMedia) => {
-    return media.title || media.name || "";
+  const getTitle = (media: GenericMedia) => {
+    switch (media.media_type) {
+      case "movie":
+        return media.title || media.original_title;
+      case "tv":
+        return media.name || media.original_name;
+    }
   };
 
   return (
@@ -102,19 +110,19 @@ function SearchBar() {
           className="size-8"
           onClick={() => setOpen(true)}
         >
-          <FaSearch />
+          <Search />
         </Button>
       </div>
       <CommandDialog open={open} onOpenChange={setOpen}>
         <Command shouldFilter={false}>
           <CommandInput
-          className="text-base"
-          autoFocus
+            className="text-base"
+            autoFocus
             value={query}
             onValueChange={setQuery}
             placeholder="Cerca film o serie TV..."
           />
-          <CommandList >
+          <CommandList>
             {isLoading && (
               <div className="flex items-center justify-center py-6">
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -126,7 +134,7 @@ function SearchBar() {
             {!isLoading && results.length > 0 && (
               <CommandGroup heading="Risultati">
                 {results.map((media) => {
-                  const type = getMediaType(media);
+                  const type = media.media_type;
                   const year = getYear(media);
                   const title = getTitle(media);
                   const imageUrl = media.poster_path
@@ -151,14 +159,14 @@ function SearchBar() {
                         </div>
                       )}
                       <div className="flex flex-col gap-0.5 min-w-0">
-                        <span className="truncate font-medium">
-                          {title}
-                        </span>
+                        <span className="truncate font-medium">{title}</span>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          {year && <span>{year}</span>}
+                          {<span>{year}</span>}
                           <span
                             className={`flex items-center gap-1 ${
-                              type === "movie" ? "text-blue-500" : "text-purple-500"
+                              type === "movie"
+                                ? "text-blue-500"
+                                : "text-purple-500"
                             }`}
                           >
                             {type === "movie" ? (

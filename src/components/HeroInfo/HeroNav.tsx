@@ -1,5 +1,3 @@
-import { Button } from "../ui/button";
-
 interface HeroNavProps {
   links: string[];
   active: string;

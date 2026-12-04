@@ -20,11 +20,15 @@ export async function vixsrcPlaylist(tmdbId, seasonNumber, episodeNumber) {
   }
 
   const text = await result.text();
+  console.log(
+    text.replaceAll(/\n/g, "").replaceAll(/ /g, "").replaceAll(/\\/g, "/"),
+  );
   const playlistData = text.match(
     RegExp(
-      "token': '(.+)',\n[ ]+'expires': '(.+)',\n.+\n.+\n.+url: '(.+)',\n[ ]+}\n[ ]+window.canPlayFHD = (false|true)"
-    )
+      "token': '(.+)',\n[ ]+'expires': '(.+)',\n.+\n.+\n.+url: '(.+)',\n[ ]+}\n[ ]+window.canPlayFHD = (false|true)",
+    ),
   );
+  console.log(playlistData);
 
   if (!playlistData) {
     console.warn("vixsrcPlaylist: unable to extract playlist data for", url);

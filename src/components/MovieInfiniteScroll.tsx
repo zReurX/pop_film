@@ -4,14 +4,16 @@ import { useEffect, useState } from "react";
 import { useIntersectionObserver } from "usehooks-ts";
 import CardFilm from "./CardFilm";
 import { Skeleton } from "./ui/skeleton";
-import type { TmdbMedia } from "@/types/tmdb";
+import { GenericMedia } from "@/types/tmdb";
 
-interface MovieInfiniteScrollProps {
-  initialMovies: TmdbMedia[];
+interface MovieInfiniteScrollProps<T> {
+  readonly initialMovies: T[];
 }
 
-export default function MovieInfiniteScroll({ initialMovies }: MovieInfiniteScrollProps) {
-  const [movies, setMovies] = useState<TmdbMedia[]>(initialMovies ?? []);
+export default function MovieInfiniteScroll<T extends GenericMedia>({
+  initialMovies,
+}: MovieInfiniteScrollProps<T>) {
+  const [movies, setMovies] = useState<T[]>(initialMovies ?? []);
   const [page, setPage] = useState<number>(2);
   const [loading, setLoading] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(true);
@@ -24,7 +26,9 @@ export default function MovieInfiniteScroll({ initialMovies }: MovieInfiniteScro
 
     setLoading(true);
     try {
-      const response = await fetch(`/api/movies/trending?page=${page}&type=movie`);
+      const response = await fetch(
+        `/api/movies/trending?page=${page}&type=movie`,
+      );
       const data = await response.json();
 
       if (data.results && data.results.length > 0) {
@@ -56,7 +60,10 @@ export default function MovieInfiniteScroll({ initialMovies }: MovieInfiniteScro
         ))}
 
         {(loading || hasMore) && (
-          <div ref={loaderRef} className="col-span-full py-10 flex justify-center">
+          <div
+            ref={loaderRef}
+            className="col-span-full py-10 flex justify-center"
+          >
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 w-full">
               {[...Array(6)].map((_, i) => (
                 <Skeleton key={i} className="h-[300px] w-full rounded-2xl" />

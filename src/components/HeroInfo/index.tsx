@@ -1,39 +1,47 @@
 "use client";
-import Image from "next/image";
-import { memo, useState } from "react";
+import { useState } from "react";
 import HeroNav from "./HeroNav";
 import HeroDettagli from "./HeroDettagli";
 import HeroPanoramica from "./HeroPanoramica";
 import HeroEpisodi from "./HeroEpisodi";
-import { tmdbImageUrl } from "@/lib/tmdbImage";
-import type { TmdbMedia, Season, EpisodesMap } from "@/types/tmdb";
+import { Episode, Season } from "tmdb-ts";
+import { tmdbImageUrl } from "@/lib/utils";
+import { GenericMedia } from "@/types/tmdb";
 
 type ActiveTab = "Panoramica" | "Dettagli" | "Episodi";
 
 interface RenderContentProps {
-  active: ActiveTab;
-  movie: TmdbMedia;
-  seasons: Season[] | null;
-  episodes: EpisodesMap | null;
+  readonly active: ActiveTab;
+  readonly movie: GenericMedia;
+  readonly seasons?: Season[];
+  readonly episodes?: Episode[][];
 }
 
-function RenderContent({ active, movie, seasons, episodes }: RenderContentProps) {
+function RenderContent({
+  active,
+  movie,
+  seasons,
+  episodes,
+}: RenderContentProps) {
   switch (active) {
     case "Panoramica":
       return <HeroPanoramica movie={movie} />;
     case "Dettagli":
       return <HeroDettagli movie={movie} />;
     case "Episodi":
-      return <HeroEpisodi seasons={seasons} episodes={episodes} />;
+      return (
+        seasons &&
+        episodes && <HeroEpisodi seasons={seasons} episodes={episodes} />
+      );
     default:
       return null;
   }
 }
 
 interface HeroInfoProps {
-  movie: TmdbMedia;
-  seasons?: Season[] | null;
-  episodes?: EpisodesMap | null;
+  readonly movie: GenericMedia;
+  readonly seasons?: Season[] | null;
+  readonly episodes?: Episode[][] | null;
 }
 
 function HeroInfo({ movie, seasons = null, episodes = null }: HeroInfoProps) {
@@ -60,12 +68,16 @@ function HeroInfo({ movie, seasons = null, episodes = null }: HeroInfoProps) {
       <div className="relative z-10 flex flex-col-reverse md:flex-row p-6 md:p-16 gap-10 md:items-center min-h-[600px] md:min-h-[700px]">
         {/* <div className="flex-1 overflow-hidden min-w-0 animate-in fade-in slide-in-from-left-6 duration-700">
         </div> */}
+        {seasons && episodes ? (
           <RenderContent
             active={active}
             movie={movie}
             seasons={seasons}
             episodes={episodes}
           />
+        ) : (
+          <RenderContent active={active} movie={movie} />
+        )}
 
         <div className="w-full md:w-64 flex-shrink-0 animate-in fade-in slide-in-from-right-6 duration-700 border-b md:border-b-0 md:border-l border-primary/50 pb-6 md:pb-0 md:pl-8">
           <HeroNav

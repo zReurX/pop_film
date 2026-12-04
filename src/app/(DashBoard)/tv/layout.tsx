@@ -1,24 +1,15 @@
 import Swiper from "@/components/Swiper";
-import allowedIds from "@/lib/allowedIds";
-import tmdb from "@/lib/tmdb";
-import { use } from "react";
-import type { TVWithMediaType } from "tmdb-ts";
+import { discoverTvShow, genresTvShows } from "@/lib/tmdb";
 
-function layout({ children }) {
+async function layout({ children }: { children: React.ReactNode }) {
   // Generi
-  const { genres } = use(tmdb.genres.tvShows({ language: "it-IT" }));
+  const { genres } = await genresTvShows();
   // Fetch di films By Genre
-  const tvsByGenres = genres.map((genre) => {
-    return {
-      id: genre.id,
-      label: genre.name,
-      results: use(
-        tmdb.discover
-          .tvShow({ with_genres: genre.id.toString(), language: "it-IT" })
-          .then((res) => allowedIds(res.results, "tv") as Promise<TVWithMediaType[]>)
-      ),
-    };
-  });
+  const tvsByGenres = await Promise.all(genres.map(async (genre) => ({
+    ...genre,
+    ...(await discoverTvShow({ with_genres: genre.id.toString() })),
+  })));
+
   return (
     <>
       {children}
@@ -26,8 +17,8 @@ function layout({ children }) {
         {tvsByGenres.map(
           (tv) =>
             tv.results?.length > 0 && (
-              <Swiper key={tv.id} title={tv.label} items={tv.results} />
-            )
+              <Swiper key={tv.id} title={tv.name} items={tv.results} />
+            ),
         )}
       </section>
     </>

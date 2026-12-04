@@ -1,12 +1,11 @@
 import HeroInfo from "@/components/HeroInfo";
-import tmdb from "@/lib/tmdb";
+import { moviesRecommendations, tmdb } from "@/lib/tmdb";
 import { Suspense } from "react";
-import MovieRecommendations from "@/components/MovieRecommendations";
 import { Skeleton } from "@/components/ui/skeleton";
-
+import Swiper from "@/components/Swiper";
 
 interface Params {
-  params: Promise<{id: number}>;
+  params: Promise<{ id: number }>;
 }
 
 export async function generateMetadata({ params }: Params) {
@@ -39,31 +38,38 @@ export async function generateStaticParams() {
 
 export default async function MoviePage({ params }: Params) {
   const { id } = await params;
-  
+
+  const recommendations = await moviesRecommendations(id);
+
   const movieDetails = {
     media_type: "movie" as const,
     ...(await tmdb.movies.details(id, undefined, "it-IT")),
   };
-  
+
   return (
     <main className="flex flex-col gap-12 pb-20">
       <HeroInfo movie={movieDetails} />
-      
+
       <div className="overflow-hidden">
-        <Suspense 
+        <Suspense
           fallback={
             <div className="px-4 md:px-8 space-y-4">
               <Skeleton className="h-8 w-48" />
               <div className="flex gap-4 overflow-hidden">
-                  {[...Array(5)].map((_, i) => (
-                    <Skeleton key={i} className="h-[300px] min-w-[200px] rounded-2xl" />
-                  ))}
+                {[...Array(5)].map((_, i) => (
+                  <Skeleton
+                    key={i}
+                    className="h-[300px] min-w-[200px] rounded-2xl"
+                  />
+                ))}
               </div>
             </div>
           }
         >
           <section className="px-4 md:px-8">
-            <MovieRecommendations id={id} />
+            <div className="px-4 md:px-8">
+              <Swiper title="Raccomandati" items={recommendations.results} />
+            </div>
           </section>
         </Suspense>
       </div>

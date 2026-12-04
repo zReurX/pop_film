@@ -1,12 +1,13 @@
 import MoreOverview from "./MoreOverview";
 import { Button } from "../ui/button";
 import Link from "next/link";
-import { FaPlay } from "react-icons/fa";
-import type { TmdbMedia } from "@/types/tmdb";
 import { Badge } from "../ui/badge";
+import { Play } from "lucide-react";
+
+import { GenericMedia } from "@/types/tmdb";
 
 interface HeroPanoramicaProps {
-  movie: TmdbMedia;
+  movie: GenericMedia;
 }
 
 function HeroPanoramica({ movie }: HeroPanoramicaProps) {
@@ -39,7 +40,7 @@ function HeroPanoramica({ movie }: HeroPanoramicaProps) {
             asChild
           >
             <Link href={`/watch/${movie?.id}`}>
-              <FaPlay className="mr-2" />Riproduci
+              <Play className="mr-2" />Riproduci
             </Link>
           </Button>
         </div>

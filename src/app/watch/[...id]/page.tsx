@@ -1,15 +1,19 @@
-import { auth, signIn } from "@/lib/auth";
 import { vixsrcPlaylist } from "@/lib/vixsrc";
 import { VideoPlayer } from "@/features/video-player/components/VideoPlayer";
 import getNextEpisodeInfo from "@/lib/getNextEpisodeInfo";
+import { getSession } from "@/lib/auth";
 
-export default async function Page({ params }) {
+type PageProps = {
+  readonly params: Promise<{ readonly id: [number, number, number] }>;
+};
+
+export default async function Page({ params }: PageProps) {
   const { id } = await params;
   const [tmdbMovieId, seasonNumber, episodeNumber] = id;
-  
+
   if (process.env.NODE_ENV === "production") {
-    const session = await auth();
-    if (!session) await signIn("", { redirectTo: `/watch/${id.join('/')}` });
+    const session = await getSession();
+    if (!session) return null;
   }
 
   const isSeries = !!seasonNumber && !!episodeNumber;
@@ -17,14 +21,17 @@ export default async function Page({ params }) {
     tmdbId: tmdbMovieId,
     season: isSeries ? Number(seasonNumber) : null,
     episode: isSeries ? Number(episodeNumber) : null,
-    isSeries
+    isSeries,
   };
 
   const hlsMasterPlaylistUrl = await vixsrcPlaylist(...id);
 
-  // Fetch info per il prossimo episodio se è una serie
-  const nextEpisode = isSeries 
-    ? await getNextEpisodeInfo(tmdbMovieId, watch.season, watch.episode) 
+  const nextEpisode = isSeries
+    ? await getNextEpisodeInfo(
+        tmdbMovieId,
+        Number(seasonNumber),
+        Number(episodeNumber),
+      )
     : null;
 
   return (

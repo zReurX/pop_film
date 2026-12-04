@@ -1,30 +1,20 @@
 import Swiper from "@/components/Swiper";
-import allowedIds from "@/lib/allowedIds";
-import tmdb from "@/lib/tmdb";
-import type { MovieWithMediaType } from "tmdb-ts";
+import { discoverMovie, genresMovies } from "@/lib/tmdb";
 
-interface GenreResult {
-  id: number;
-  label: string;
-  results: MovieWithMediaType[];
-}
 
 async function getMoviesByGenres() {
-  const { genres } = await tmdb.genres.movies({ language: "it-IT" });
+  const { genres } = await genresMovies();
 
   const results = await Promise.all(
     genres.map(async (genre) => {
       try {
-        const res = await tmdb.discover.movie({
-          with_genres: genre.id.toString(),
-          language: "it-IT",
-        });
-        const filtered: MovieWithMediaType[] = await allowedIds(res.results, "movie");
+        const movieRes = await discoverMovie({
+          with_genres: genre.id.toString()
+        })
 
         return {
-          id: genre.id,
-          label: genre.name,
-          results: filtered,
+          ...genre,
+          ...movieRes
         };
       } catch (error) {
         console.error(
@@ -34,8 +24,7 @@ async function getMoviesByGenres() {
           error
         );
         return {
-          id: genre.id,
-          label: genre.name,
+          ...genre,
           results: [],
         };
       }
@@ -45,7 +34,7 @@ async function getMoviesByGenres() {
   return results;
 }
 
-async function Layout({ children }) {
+async function Layout({ children }: { children: React.ReactNode }) {
   const filmsByGenres = await getMoviesByGenres();
 
   return (
@@ -55,7 +44,7 @@ async function Layout({ children }) {
         {filmsByGenres.map(
           (movie) =>
             movie.results?.length > 0 && (
-              <Swiper key={movie.id} title={movie.label} items={movie.results} />
+              <Swiper key={movie.id} title={movie.name} items={movie.results} />
             )
         )}
       </div>

@@ -21,7 +21,7 @@ export const metadata = {
   description: "Servizio di streaming",
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="it" suppressHydrationWarning className={cn("font-sans", inter.variable)}>
       <body

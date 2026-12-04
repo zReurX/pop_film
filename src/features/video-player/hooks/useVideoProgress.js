@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { saveVideoProgress } from "../services/progress";
+import { saveContinue } from "@/server/actions/saveContinue";
 
 export function useVideoProgress(currentTime, duration, watch) {
   const currentTimeRef = useRef(0);
@@ -12,13 +12,13 @@ export function useVideoProgress(currentTime, duration, watch) {
     const lastSaved = currentTimeRef.current;
 
     if (Math.abs(currentTime - lastSaved) >= threshold || currentTime === duration) {
-      saveVideoProgress({
+      saveContinue({
         tmdbId: watch.tmdbId,
         isSeries: !!watch.isSeries,
         season: watch.season,
         episode: watch.episode,
-        progress: currentTime,
-        duration: duration,
+        progress: Math.floor(currentTime),
+        duration: Math.floor(duration),
       });
       currentTimeRef.current = currentTime;
     }

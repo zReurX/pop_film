@@ -1,10 +1,10 @@
 import HeroSection from "@/components/HeroSection";
 import Swiper from "@/components/Swiper";
 import allowedIds from "@/lib/allowedIds";
-import tmdb from "@/lib/tmdb";
+import {tmdb} from "@/lib/tmdb";
 import { use } from "react";
 import type { MovieWithMediaType } from "tmdb-ts";
-import type { TmdbMedia } from "@/types/tmdb";
+import type { AppMovie } from "@/types/tmdb";
 
 function page() {
   //Trending Films
@@ -21,7 +21,7 @@ function page() {
       .then((res) => allowedIds(res.results, "movie") as Promise<MovieWithMediaType[]>)
   );
 
-  const bestFilm: TmdbMedia | undefined = trendingFilms?.[0];
+  const bestFilm: AppMovie | undefined = trendingFilms?.[0] as AppMovie | undefined;
   
   return (
     <main className="flex flex-col gap-12 pb-20">

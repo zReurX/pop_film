@@ -1,10 +1,10 @@
 import Image from "next/image";
-import { AspectRatio } from "../ui/aspect-ratio";
+
 import Link from "next/link";
 import { Episode } from "tmdb-ts";
 import { Play } from "lucide-react";
 import { tmdbImageUrl } from "@/lib/utils";
-
+import { AspectRatio } from "./ui/aspect-ratio";
 
 interface CardEpisodeProps {
   readonly ep: Episode;

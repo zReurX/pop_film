@@ -47,9 +47,9 @@ function ButtonCard({
   );
 }
 
-export default function CardFilm<T extends GenericMedia>({
+export default function CardFilm({
   media,
-}: CardFilmProps<T>) {
+}: { media: GenericMedia }) {
   const [hasMounted, setHasMounted] = useState(false);
   const isMobile = useMediaQuery("(max-width: 767px)");
 
@@ -59,17 +59,16 @@ export default function CardFilm<T extends GenericMedia>({
 
   const cardRef = useRef<HTMLDivElement>(null);
 
-  const title = "title" in media ? media.title : media.name;
-  const rawDate =
-    "release_date" in media ? media.release_date : media.first_air_date;
+  const isMovieMedia = media.media_type === "movie";
+  const title = isMovieMedia ? media.title : media.name;
+  const rawDate = isMovieMedia ? media.release_date : media.first_air_date;
   const year = rawDate ? new Date(rawDate).getFullYear() : "";
   if (!media.poster_path) return null;
 
   const imgUrl = tmdbImageUrl(media.poster_path, "w342");
   if (!imgUrl) return null;
 
-  const mediaTypeFromTitle = "title" in media ? "tv" : "movie";
-  const type = "media_type" in media ? media.media_type : mediaTypeFromTitle;
+  const type = media.media_type;
 
   const detailHref = `/${type}/${media.id}`;
   const watchHref = `/watch/${media.id}`;

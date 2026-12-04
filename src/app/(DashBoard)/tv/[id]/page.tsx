@@ -1,13 +1,27 @@
 import HeroInfo from "@/components/HeroInfo";
-import tmdb from "@/lib/tmdb";
+import {
+  tmdb,
+  tvSeasonsDetails,
+  tvShowsDetails,
+  tvShowsPopular,
+  tvShowsRecommendations,
+} from "@/lib/tmdb";
 import { Suspense } from "react";
-import TvRecommendations from "@/components/TvRecommendations";
 import { Skeleton } from "@/components/ui/skeleton";
+import Swiper from "@/components/Swiper";
+import { Metadata } from "next";
 
-export async function generateMetadata({ params }) {
+type Params = Promise<{ id: string }>;
+
+interface TvPageProps {
+  params: Params;
+}
+
+export async function generateMetadata({ params }: TvPageProps): Promise<Metadata> {
   const { id } = await params;
+  const numId = parseInt(id, 10);
   try {
-    const serie = await tmdb.tvShows.details(id, undefined, "it-IT");
+    const serie = await tmdb.tvShows.details(numId, undefined, "it-IT");
     return {
       title: `${serie.name} - PopFilm`,
       description: serie.overview,
@@ -22,7 +36,7 @@ export async function generateMetadata({ params }) {
 
 export async function generateStaticParams() {
   try {
-    const popular = await tmdb.tvShows.popular({ language: "it-IT" });
+    const popular = await tvShowsPopular();
     return popular.results.slice(0, 3).map((serie) => ({
       id: serie.id.toString(),
     }));
@@ -31,33 +45,26 @@ export async function generateStaticParams() {
   }
 }
 
-export default async function TvPage({ params }) {
+export default async function TvPage({ params }: TvPageProps) {
   const { id } = await params;
+  const numId = parseInt(id, 10);
 
   // Fetch principale
-  const serie = {
-    media_type: "tv" as const,
-    ...(await tmdb.tvShows.details(id, undefined, "it-IT")),
-  };
+  const serie = await tvShowsDetails(numId);
+  const recommendations = await tvShowsRecommendations(numId);
 
-  const seasons = serie?.seasons?.filter((s) => s.season_number !== 0) || [];
+  const seasons = serie?.seasons?.filter((s: any) => s.season_number !== 0) || [];
 
   // Fetch di tutte le stagioni in parallelo per velocità massima
-  const seasonDetailsPromises = seasons.map((s) =>
-    tmdb.tvSeasons
-      .details({ tvShowID: id, seasonNumber: s.season_number }, null, {
-        language: "it-IT",
-      })
-      .catch(() => ({ episodes: [] })),
+  const seasonDetails = await Promise.all(
+    seasons.map((s: any) =>
+      tvSeasonsDetails({ tvShowID: numId, seasonNumber: s.season_number }),
+    ),
   );
 
-  const seasonDetails = await Promise.all(seasonDetailsPromises);
-
   // Costruiamo la mappa degli episodi
-  const episodes = {};
-  seasonDetails.forEach((details, index) => {
-    const seasonNumber = seasons[index].season_number;
-    episodes[seasonNumber] = details.episodes;
+  const episodes = seasonDetails.map((details: any) => {
+    return details.episodes;
   });
 
   return (
@@ -70,7 +77,7 @@ export default async function TvPage({ params }) {
             <div className="px-4 md:px-8 space-y-4">
               <Skeleton className="h-8 w-48" />
               <div className="flex gap-4 overflow-hidden">
-                {[...Array(5)].map((_, i) => (
+                {Array(5).map((_, i) => (
                   <Skeleton
                     key={i}
                     className="h-[300px] min-w-[200px] rounded-2xl"
@@ -81,7 +88,9 @@ export default async function TvPage({ params }) {
           }
         >
           <section className="px-4 md:px-8">
-            <TvRecommendations id={id} />
+            <div className="px-4 md:px-8">
+              <Swiper title="Raccomandati" items={recommendations.results} />
+            </div>
           </section>
         </Suspense>
       </div>
