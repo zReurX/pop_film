@@ -2,6 +2,7 @@
 import { Children, useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isTV } from "@/lib/isTV";
 
 // Item widths: the next card always peeks in, hinting that the row scrolls.
 const WIDTHS = {
@@ -67,7 +68,8 @@ export default function Rail({ title, action = null, variant = "poster", classNa
         {title && <h2 className="text-xl font-semibold tracking-tight md:text-2xl">{title}</h2>}
         <div className="flex items-center gap-2">
           {action}
-          <div className={cn("hidden gap-2 md:flex", !scrollable && "md:hidden")}>
+          {/* TV: the focus scrolls the row, the arrows would only be extra stops */}
+          {!isTV && <div className={cn("hidden gap-2 md:flex", !scrollable && "md:hidden")}>
             {[-1, 1].map((dir) => (
               <button
                 key={dir}
@@ -80,7 +82,7 @@ export default function Rail({ title, action = null, variant = "poster", classNa
                 {dir < 0 ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
       </div>
 

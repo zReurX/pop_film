@@ -9,6 +9,7 @@ import MediaRail from "@/components/MediaRail";
 import Rail from "@/components/Rail";
 import FadeImage from "@/components/media/FadeImage";
 import TrailerButton from "./TrailerButton";
+import { isTV } from "@/lib/isTV";
 import Seasons from "./Seasons";
 
 // One request per title: every extra block rides on append_to_response.
@@ -159,7 +160,8 @@ export default async function DetailView({ type, id }) {
                   <Play className="size-5 fill-current" /> {tv ? `Guarda S${firstSeason} E1` : "Riproduci"}
                 </Link>
               )}
-              {trailer && <TrailerButton videoKey={trailer.key} title={title} />}
+              {/* TV: the remote cannot reach inside the YouTube iframe */}
+              {trailer && !isTV && <TrailerButton videoKey={trailer.key} title={title} />}
             </div>
           </div>
         </div>

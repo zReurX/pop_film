@@ -5,6 +5,7 @@ import { ModeToggle } from "./ModeToggle";
 import NavLinks from "./NavLinks";
 import SearchBar from "./SearchBar";
 import Logo from "../brand/Logo";
+import { isTV } from "@/lib/isTV";
 
 function NavBar() {
   return (
@@ -18,8 +19,9 @@ function NavBar() {
         <NavLinks className="max-md:hidden" />
         <div className="ml-auto flex items-center gap-1 md:gap-2">
           <SearchBar />
-          <ModeToggle />
-          <UserAvatar />
+          {/* TV: always dark, no account (progress stays on the TV) */}
+          {!isTV && <ModeToggle />}
+          {!isTV && <UserAvatar />}
         </div>
       </nav>
     </header>

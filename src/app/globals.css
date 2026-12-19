@@ -248,3 +248,38 @@
 @keyframes pop-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .pop-indeterminate { animation: pop-indeterminate 1.2s var(--ease-in-out) infinite; }
 @media (prefers-reduced-motion: reduce) { .pop-indeterminate { animation: none; width: 100%; } }
+
+/* ───────── TV (html.tv, NEXT_PUBLIC_TV=1): LG webOS at 1920x1080, ~3 m away ─────────
+   Everything is sized in rem, so a 24px root scales text, spacing and buttons by 1.5x;
+   breakpoints stay put (media-query rem ignores the root size). */
+html.tv { font-size: 24px; }
+/* minimum text size 24px */
+.tv .text-xs, .tv .text-sm, .tv [class*="text-[1"] { font-size: 1rem; }
+/* 5% safe area: full-width content with 5vw sides, 5vh top and bottom */
+.tv .max-w-\[1400px\] { max-width: none; padding-left: 5vw; padding-right: 5vw; }
+.tv .header-scroll { padding-top: 5vh; background-color: var(--background); }
+.tv body { padding-bottom: 5vh; }
+/* bigger posters: one fewer per row than desktop */
+.tv .rail li.xl\:w-\[15\.5\%\] { width: 18%; }
+/* lighter effects: no blur, no rail masks, no endless login drift */
+.tv [class*="blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none !important; }
+.tv .rail { -webkit-mask-image: none; mask-image: none; }
+.tv .poster-drift { animation: none; }
+/* remote focus: the element grows and gets a bright ring. Only transform and
+   opacity animate. Cards grow whole and the ring sits on the image. */
+.tv :focus { outline: none; }
+.tv a, .tv button, .tv .group\/card { transition: transform 150ms ease-out, opacity 150ms ease-out; }
+.tv a:focus, .tv button:focus { transform: scale(1.06); box-shadow: 0 0 0 3px #fff, 0 0 24px 4px var(--pop-red); }
+.tv select:focus, .tv input:focus { box-shadow: 0 0 0 3px #fff, 0 0 24px 4px var(--pop-red); }
+.tv .group\/card:focus-within { transform: scale(1.06); }
+.tv a.group\/card:focus, .tv .group\/card a:focus { box-shadow: none; }
+.tv .group\/card a:not(.group\/card):focus { transform: none; }
+.tv a.group\/card:focus > :first-child, .tv .group\/card > a:focus > :first-child {
+  box-shadow: 0 0 0 4px #fff, 0 0 32px 6px var(--pop-red);
+}
+/* room above and below a row for the grown, glowing card */
+.tv .rail { padding-top: 1.75rem; padding-bottom: 1.75rem; margin-top: -1.75rem; margin-bottom: -1.75rem; }
+/* remote only: no pointer arrow (the webOS app hides the Magic Remote cursor
+   on key presses too) */
+.tv, .tv * { cursor: none !important; }
+
