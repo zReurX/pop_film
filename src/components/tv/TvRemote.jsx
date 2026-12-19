@@ -180,21 +180,41 @@ export default function TvRemote() {
       else router.push("/");
     };
 
+    // the volume slider is passed over by left/right like a button: OK unlocks it
+    // to change the volume, OK or Indietro locks it again (so does leaving it)
+    const lockedVolume = (t) =>
+      t.classList?.contains("vds-volume-slider") && !t.hasAttribute("data-tv-editing");
+
     // a key released after the focus moved lands on the new element: the
     // player's timeline would read that keyup as a 10 s seek
     let downTarget = null;
-    const onKeyUp = (e) => e.target !== downTarget && e.stopPropagation();
+    const onKeyUp = (e) =>
+      (e.target !== downTarget || (lockedVolume(e.target) && LEFT_RIGHT.includes(e.keyCode))) &&
+      e.stopPropagation();
 
     // capture phase: runs before norigin's window listener
     const onKey = (e) => {
       downTarget = e.target;
+      const t = e.target;
+      if (t.classList?.contains("vds-volume-slider")) {
+        const editing = t.hasAttribute("data-tv-editing");
+        if (e.keyCode === 13 || (editing && BACK.includes(e.keyCode))) {
+          e.preventDefault();
+          e.stopPropagation();
+          return t.toggleAttribute("data-tv-editing", !editing && e.keyCode === 13);
+        }
+        if (!editing && LEFT_RIGHT.includes(e.keyCode)) {
+          e.preventDefault();
+          e.stopPropagation();
+          return move(t, e.keyCode === 39 ? "right" : "left");
+        }
+      }
       if (BACK.includes(e.keyCode)) {
         e.preventDefault();
         e.stopPropagation();
         back();
         return;
       }
-      const t = e.target;
       // sliders take up/down as well (one step), so the focus would stay stuck
       if (t.getAttribute?.("role") === "slider" && (e.keyCode === 38 || e.keyCode === 40)) {
         e.preventDefault();
@@ -205,6 +225,8 @@ export default function TvRemote() {
       if ((t.tagName === "INPUT" || t.tagName === "TEXTAREA") && LEFT_RIGHT.includes(e.keyCode)) e.stopPropagation();
     };
     const onFocusIn = (e) => {
+      const unlocked = document.querySelector("[data-tv-editing]");
+      if (unlocked && unlocked !== e.target) unlocked.removeAttribute("data-tv-editing");
       if (!keys.has(e.target)) sync(); // shown a moment ago, not registered yet
       const key = keys.get(e.target);
       if (key && SN.getCurrentFocusKey() !== key) SN.setFocus(key);

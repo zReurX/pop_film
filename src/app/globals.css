@@ -317,6 +317,8 @@ html.tv { font-size: 24px; }
 }
 .tv .popfilm-player [role="menuitemradio"]:focus,
 .tv .popfilm-player [role="menuitem"]:focus { transform: none; border-radius: 0.75rem; }
+/* volume unlocked with OK: the arrows change it until OK or Indietro */
+.tv .popfilm-player .vds-volume-slider[data-tv-editing] { box-shadow: 0 0 0 4px var(--pop-red), 0 0 24px 6px var(--pop-red); }
 .tv .pop-next { width: 26rem; right: 5vw; bottom: 22vh; }
 /* the webOS app is already full screen and has nothing to cast to */
 .tv .popfilm-player .vds-fullscreen-button,
