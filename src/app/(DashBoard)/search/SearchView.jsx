@@ -43,7 +43,7 @@ export default function SearchView() {
 
       <div className="enter sticky top-16 z-30 -mx-4 mt-6 bg-background/80 px-4 py-3 backdrop-blur-xl md:-mx-8 md:px-8" style={{ "--i": 2 }}>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute inset-y-0 left-4 my-auto size-5 text-muted-foreground" />
           <input
             ref={input}
             type="search"
@@ -59,7 +59,7 @@ export default function SearchView() {
             aria-label="Cerca film e serie"
             className="h-14 w-full rounded-2xl border bg-card pr-12 pl-12 text-base shadow-sm transition-shadow outline-none placeholder:text-muted-foreground focus:shadow-[0_0_0_3px_color-mix(in_oklch,var(--pop-red)_35%,transparent)] [&::-webkit-search-cancel-button]:hidden"
           />
-          <span className="absolute top-1/2 right-3 -translate-y-1/2">
+          <span className="absolute inset-y-0 right-3 flex items-center">
             {pending ? (
               <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Ricerca in corso" />
             ) : text ? (

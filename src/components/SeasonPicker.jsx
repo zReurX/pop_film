@@ -28,7 +28,7 @@ export default function SeasonPicker({ seasons, current, onPick, dark = false, c
             </option>
           ))}
         </select>
-        <ChevronDown className={cn("pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2", dark ? "text-white/70" : "text-muted-foreground")} />
+        <ChevronDown className={cn("pointer-events-none absolute inset-y-0 right-4 my-auto size-4", dark ? "text-white/70" : "text-muted-foreground")} />
       </label>
     );
 

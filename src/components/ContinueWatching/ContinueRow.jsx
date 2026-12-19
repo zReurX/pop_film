@@ -38,7 +38,7 @@ function ContinueCard({ item }) {
         aria-label={`Riprendi ${item.title}${item.episode ? ` ${item.episode}` : ""}`}
         className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--pop-red)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <div className="relative aspect-video overflow-hidden rounded-xl bg-neutral-900 shadow-md ring-1 ring-white/10 transition duration-300 group-hover/card:ring-white/25 motion-safe:group-hover/card:-translate-y-0.5">
+        <div className="relative aspect-video overflow-hidden rounded-xl bg-neutral-900 shadow-md ring-1 ring-white/10 transition duration-300 group-hover/card:ring-white/25 motion-safe:group-hover/card:[transform:translateY(-0.125rem)]">
           {item.image && (
             <img
               src={item.image}
@@ -51,7 +51,7 @@ function ContinueCard({ item }) {
 
           <span className="absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-300 group-hover/card:opacity-100">
             <span className="grid size-12 place-items-center rounded-full bg-white/95 text-black shadow-lg transition-transform duration-300 motion-safe:scale-90 motion-safe:group-hover/card:scale-100">
-              <Play className="size-5 translate-x-px fill-current" />
+              <Play className="relative left-px size-5 fill-current" />
             </span>
           </span>
 

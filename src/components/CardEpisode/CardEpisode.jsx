@@ -30,7 +30,7 @@ function CardEpisode({ ep, showId }) {
         )}
         <span className="absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 group-focus-visible/card:opacity-100">
           <span className="grid size-12 place-items-center rounded-full bg-white/95 text-black shadow-lg transition-transform duration-300 motion-safe:scale-90 motion-safe:group-hover/card:scale-100">
-            <Play className="size-5 translate-x-px fill-current" />
+            <Play className="relative left-px size-5 fill-current" />
           </span>
         </span>
       </div>

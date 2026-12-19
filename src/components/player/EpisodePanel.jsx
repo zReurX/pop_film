@@ -64,7 +64,7 @@ export default function EpisodePanel({ data, title, open, onClose }) {
         aria-label={`Episodi di ${title}`}
         className={cn(
           "absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-white/10 bg-neutral-950/90 text-white shadow-2xl backdrop-blur-xl transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-          open ? "translate-x-0" : "translate-x-full"
+          open ? "transform-none" : "[transform:translateX(100%)]"
         )}
       >
         <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">

@@ -113,9 +113,9 @@ export default async function DetailView({ type, id }) {
         <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/50 to-transparent" />
         <div className="absolute inset-0 hidden bg-gradient-to-r from-neutral-950/90 via-neutral-950/40 to-transparent md:block" />
 
-        <div className="relative flex min-h-[72svh] flex-col justify-end gap-6 p-5 pt-40 md:min-h-[620px] md:flex-row md:items-end md:justify-start md:gap-10 md:p-12">
+        <div className="relative flex min-h-[72svh] flex-col justify-end p-5 pt-40 md:min-h-[620px] md:flex-row md:items-end md:justify-start md:p-12">
           {d.poster_path && (
-            <div className="enter relative hidden aspect-[2/3] w-56 shrink-0 overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/15 md:block lg:w-64">
+            <div className="enter relative hidden aspect-[2/3] w-56 shrink-0 overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/15 md:mr-10 md:block lg:w-64">
               <Image src={img(d.poster_path)} alt={`Locandina di ${title}`} fill sizes="256px" className="object-cover" />
             </div>
           )}

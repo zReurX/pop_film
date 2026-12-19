@@ -40,7 +40,7 @@ export default function CardFilm({ media, type: fallbackType, showType = false, 
           </span>
         )}
         {/* extra info slides up on hover (pointer devices) */}
-        <div className="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 pt-10 text-white opacity-0 transition duration-300 ease-out group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-visible/card:translate-y-0 group-focus-visible/card:opacity-100">
+        <div className="absolute inset-x-0 bottom-0 [transform:translateY(0.5rem)] bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 pt-10 text-white opacity-0 transition duration-300 ease-out group-hover/card:transform-none group-hover/card:opacity-100 group-focus-visible/card:transform-none group-focus-visible/card:opacity-100">
           <p className="text-xs font-medium text-white/80">
             {[year, genre].filter(Boolean).join(" · ")}
           </p>
