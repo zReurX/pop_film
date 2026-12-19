@@ -115,6 +115,7 @@ export default function EpisodePanel({ data, title, open, onClose }) {
                   <li key={ep.id} ref={playing ? playingRef : undefined}>
                     <Link
                       href={`/watch/${showId}/${ep.season_number}/${ep.episode_number}`}
+                      replace
                       aria-current={playing ? "true" : undefined}
                       onClick={playing ? (e) => (e.preventDefault(), onClose()) : undefined}
                       className={cn(

@@ -197,7 +197,7 @@ function NextEpisode({ next, creditsAt }) {
 
   useEffect(() => {
     if (!ticking) return;
-    if (count === 0) return router.push(next.href);
+    if (count === 0) return router.replace(next.href);
     const t = setTimeout(() => setCount((c) => c - 1), 1000);
     return () => clearTimeout(t);
   }, [ticking, count, next.href, router]);
@@ -222,7 +222,7 @@ function NextEpisode({ next, creditsAt }) {
         </div>
         <div className="flex gap-2">
           <Button asChild className="pop-press relative flex-1 overflow-hidden bg-[var(--pop-red)] text-white hover:bg-[var(--pop-red)]/90">
-            <Link href={next.href}>
+            <Link href={next.href} replace>
               {!cancelled && (
                 <span
                   key={ended ? "end" : "credits"}
@@ -580,7 +580,7 @@ export default function Player({
               </DefaultTooltip>
               {next && (
                 <DefaultTooltip content={`Prossimo: ${next.label}`}>
-                  <Link href={next.href} className="vds-button" aria-label="Prossimo episodio">
+                  <Link href={next.href} replace className="vds-button" aria-label="Prossimo episodio">
                     <SkipForward className="vds-icon" />
                   </Link>
                 </DefaultTooltip>
