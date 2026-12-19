@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>PopFilm</title>
+  <style>html, body { margin: 0; height: 100%; background: #0a0a0a; }</style>
+</head>
+<body>
+  <script>
+    // Only the shell: the app itself is the TV deploy (NEXT_PUBLIC_TV=1).
+    // Local test: the Mac on the same network running `next start -H 0.0.0.0 -p 3000`.
+    // Before packaging for good, put the Vercel TV project's URL here.
+    var APP_URL = "http://192.168.1.25:3000";
+    location.replace(APP_URL);
+  </script>
+</body>
+</html>

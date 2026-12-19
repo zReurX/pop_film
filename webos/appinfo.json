@@ -1,0 +1,13 @@
+{
+  "id": "com.popfilm.tv",
+  "version": "1.0.0",
+  "vendor": "PopFilm",
+  "type": "web",
+  "main": "index.html",
+  "title": "PopFilm",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0a0a0a",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

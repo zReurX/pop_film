@@ -4,12 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma migrate deploy && prisma generate --no-engine && next build",
+    "build": "prisma migrate deploy && prisma generate --no-engine && next build && node tv-css.mjs",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "tv:package": "ares-package webos -o webos/dist",
+    "tv:install": "ares-install -d tv webos/dist/com.popfilm.tv_1.0.0_all.ipk",
+    "tv:launch": "ares-launch -d tv com.popfilm.tv",
+    "tv:inspect": "ares-inspect -d tv --app com.popfilm.tv --open"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.10.0",
+    "@noriginmedia/norigin-spatial-navigation": "^3.4.0",
     "@prisma/client": "^6.14.0",
     "@prisma/extension-accelerate": "^2.0.2",
     "@radix-ui/react-aspect-ratio": "^1.1.7",
@@ -45,10 +50,21 @@
     "vaul": "^1.1.2"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.21",
+    "@babel/plugin-transform-class-properties": "^7.29.17",
+    "@babel/plugin-transform-class-static-block": "^7.29.17",
+    "@babel/plugin-transform-private-methods": "^7.29.17",
+    "@babel/plugin-transform-private-property-in-object": "^7.29.17",
     "@tailwindcss/postcss": "^4",
     "@types/lodash.debounce": "^4.0.9",
+    "babel-loader": "^9.2.1",
+    "postcss": "^8.5.35",
+    "postcss-preset-env": "^11.6.3",
     "prisma": "^6.14.0",
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.6"
-  }
+  },
+  "browserslist": [
+    "chrome 79"
+  ]
 }

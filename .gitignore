@@ -45,3 +45,6 @@ next-env.d.ts
 
 /app/generated/prisma
 .env*
+
+# webOS packages (npm run tv:package)
+/webos/dist
