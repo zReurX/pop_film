@@ -1,9 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+// .js so plain Node can load this file too (src/lib/vixsrc.test.mjs)
+import { unstable_cache } from "next/cache.js";
 import proxyFetch from "./proxyFetch.js";
 
-const SECRET = process.env.AUTH_SECRET;
+// BETTER_AUTH_SECRET is the existing local-dev secret in .env.
+const SECRET = process.env.AUTH_SECRET || process.env.BETTER_AUTH_SECRET;
 const TTL_SECONDS = 24 * 60 * 60;
 const UPSTREAM_TIMEOUT_MS = 10000;
+// Playlist tokens last 60 days and the AES key is the same for every title, so
+// one proxied download a day serves every viewer.
+// ponytail: fixed 24 h; a title vixsrc pulls or re-encodes stays broken until then.
+export const CACHE_TTL = 24 * 60 * 60;
 
 const isAllowed = (url) =>
   url.hostname === "vixsrc.to" &&
@@ -61,6 +68,31 @@ export function rewritePlaylist(text, baseUrl, sign = signHlsUrl) {
   });
 }
 
+// Next's data cache is shared by every server instance. Bodies are stored
+// before rewriting, because the signed URLs inside expire.
+export const fetchUpstream = unstable_cache(
+  async (raw) => {
+    const res = await proxyFetch(raw, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+        Referer: "https://vixsrc.to/",
+        Accept: "*/*",
+      },
+    });
+    // throwing keeps a failure out of the cache
+    if (!res.ok) throw new Error(`Upstream ${res.status}`);
+    const type = res.headers.get("content-type") ?? "";
+    const text = new URL(raw).pathname.startsWith("/playlist/") || type.includes("mpegurl");
+    const buf = Buffer.from(await res.arrayBuffer());
+    return { type, text, body: buf.toString(text ? "utf8" : "base64") };
+  },
+  ["vixsrc-upstream"],
+  { revalidate: CACHE_TTL }
+);
+
 export async function hlsResponse(request) {
   const { searchParams } = new URL(request.url);
   const raw = searchParams.get("u");
@@ -70,29 +102,22 @@ export async function hlsResponse(request) {
 
   let upstream;
   try {
-    upstream = await proxyFetch(raw, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      headers: { Referer: "https://vixsrc.to/", Accept: "*/*" },
-    });
+    upstream = await fetchUpstream(raw);
   } catch (err) {
     return new Response(`Proxy error: ${err.message}`, { status: 502 });
   }
-  if (!upstream.ok) return new Response(`Upstream ${upstream.status}`, { status: 502 });
 
-  const path = new URL(raw).pathname;
-  const type = upstream.headers.get("content-type") ?? "";
-  if (path.startsWith("/playlist/") || type.includes("mpegurl")) {
-    return new Response(rewritePlaylist(await upstream.text(), raw), {
+  if (upstream.text) {
+    return new Response(rewritePlaylist(upstream.body, raw), {
       headers: {
         "Content-Type": "application/vnd.apple.mpegurl",
         "Cache-Control": "no-store",
       },
     });
   }
-  return new Response(await upstream.arrayBuffer(), {
+  return new Response(Buffer.from(upstream.body, "base64"), {
     headers: {
-      "Content-Type": type || "application/octet-stream",
+      "Content-Type": upstream.type || "application/octet-stream",
       "Cache-Control": "no-store",
     },
   });

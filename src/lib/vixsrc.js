@@ -1,5 +1,7 @@
+// .js so plain Node can load this file too (src/lib/vixsrc.test.mjs)
+import { unstable_cache } from "next/cache.js";
 import proxyFetch from "./proxyFetch.js";
-import { signHlsUrl } from "./hlsProxy.js";
+import { CACHE_TTL, fetchUpstream, signHlsUrl } from "./hlsProxy.js";
 
 const BASE = "https://vixsrc.to";
 
@@ -23,12 +25,18 @@ function browserHeaders(extra = {}) {
 
 const FETCH_TIMEOUT_MS = 5000;
 
-export async function getStreamUrl({
-  type,
-  id,
-  season,
-  episode,
-}) {
+// Every viewer of the same movie or episode gets the same stream: it is resolved
+// through the proxy once a day and stored unsigned, because signed URLs expire.
+const resolveCached = unstable_cache(resolveStream, ["vixsrc-stream"], {
+  revalidate: CACHE_TTL,
+});
+
+export async function getStreamUrl(params) {
+  const { src, thumbnails, creditsAt } = await resolveCached(params);
+  return { servers: [{ name: "Server 1", src: signHlsUrl(src) }], thumbnails, creditsAt };
+}
+
+async function resolveStream({ type, id, season, episode }) {
   if (type === "tv") {
     if (!season || !episode) {
       throw new Error("Per type 'tv' servono season e episode");
@@ -112,24 +120,15 @@ export async function getStreamUrl({
   // Only the cf=1 server: cf=0 serves segments from vix-content.net, which
   // rejects every IP except the proxy's, so it can never play in the browser.
   playlist.searchParams.set("cf", "1");
-  const server = { name: "Server 1", src: playlist.href };
+  const src = playlist.href;
 
-  let playlistRes;
+  // Same cache as /api/hls: the player's first request for the master is free.
+  let body;
   try {
-    playlistRes = await proxyFetch(server.src, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      headers: { ...browserHeaders(), Referer: embedUrl },
-    });
+    body = (await fetchUpstream(src)).body;
   } catch (err) {
-    throw new Error(`Errore di rete chiamando playlist: ${err.message}`);
+    throw new Error(`Playlist: ${err.message}`);
   }
-
-  if (!playlistRes.ok) {
-    throw new Error(`Playlist ha risposto ${playlistRes.status}`);
-  }
-
-  const body = await playlistRes.text();
   if (!body.startsWith("#EXTM3U")) {
     throw new Error(`Playlist non è un manifest HLS: ${body.slice(0, 200)}`);
   }
@@ -141,11 +140,7 @@ export async function getStreamUrl({
     findCreditsStart(body),
   ]);
 
-  return {
-    servers: [{ ...server, src: signHlsUrl(server.src) }],
-    thumbnails,
-    creditsAt,
-  };
+  return { src, thumbnails, creditsAt };
 }
 
 const toSeconds = (t) =>
@@ -199,7 +194,7 @@ async function findCreditsStart(master) {
       subs.find((l) => l.includes('LANGUAGE="eng"'));
     const playlistUrl = pick?.match(/URI="([^"]+)"/)?.[1];
     if (!playlistUrl) return null;
-    const vttPath = (await getText(playlistUrl))
+    const vttPath = (await fetchUpstream(playlistUrl)).body
       .split("\n")
       .find((l) => l.trim() && !l.startsWith("#"));
     if (!vttPath) return null;
