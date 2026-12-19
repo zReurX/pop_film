@@ -10,6 +10,7 @@ import {
   MediaProvider,
   Poster,
   SeekButton,
+  Track,
   useMediaState,
 } from "@vidstack/react";
 import {
@@ -22,6 +23,7 @@ import {
 import { ArrowLeft, RotateCw, Server, SkipForward, WifiOff } from "lucide-react";
 import { Button } from "./ui/button";
 import EpisodePanel, { EpisodesButton } from "./player/EpisodePanel";
+import { isTV } from "@/lib/isTV";
 
 const IT = {
   Announcements: "Annunci",
@@ -90,7 +92,7 @@ function useBack(backHref) {
     window.history.length > 1 ? router.back() : router.push(backHref);
 }
 
-function Unavailable({ title, poster, backHref }) {
+function Unavailable({ title, poster, backHref, onRetry }) {
   const back = useBack(backHref);
   const router = useRouter();
   return (
@@ -114,7 +116,7 @@ function Unavailable({ title, poster, backHref }) {
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <button
             type="button"
-            onClick={() => router.refresh()}
+            onClick={onRetry ?? (() => router.refresh())}
             className="pop-press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold text-black transition-colors hover:bg-white/85"
           >
             <RotateCw className="size-4" /> Riprova
@@ -170,6 +172,7 @@ function NextEpisode({ next, creditsAt }) {
   const [dismissed, setDismissed] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [count, setCount] = useState(COUNTDOWN);
+  const card = useRef(null);
 
   // creditsAt comes from the subtitles; without it, fall back to the last 30 s
   const start = creditsAt && creditsAt < duration ? creditsAt : duration - 30;
@@ -199,9 +202,14 @@ function NextEpisode({ next, creditsAt }) {
     return () => clearTimeout(t);
   }, [ticking, count, next.href, router]);
 
+  // TV: the card takes the focus, so OK starts the next episode
+  useEffect(() => {
+    if (isTV && show) card.current?.querySelector("a")?.focus({ preventScroll: true });
+  }, [show]);
+
   if (!show) return null;
   return (
-    <div className="pop-next absolute right-4 bottom-24 z-20 w-72 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/85 text-white shadow-2xl backdrop-blur animate-in fade-in slide-in-from-right-6 duration-500 max-sm:right-3 max-sm:bottom-20 max-sm:w-60">
+    <div ref={card} data-tv-keep className="pop-next absolute right-4 bottom-24 z-20 w-72 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/85 text-white shadow-2xl backdrop-blur animate-in fade-in slide-in-from-right-6 duration-500 max-sm:right-3 max-sm:bottom-20 max-sm:w-60">
       {next.image && (
         <img src={next.image} alt="" className="aspect-video w-full object-cover" />
       )}
@@ -325,7 +333,7 @@ function PausedInfo({ title, subtitle, overview }) {
       aria-hidden={!show}
       className={`pointer-events-none absolute inset-0 z-10 hidden items-center bg-gradient-to-r from-black/85 via-black/45 to-transparent transition-opacity duration-700 md:flex ${show ? "opacity-100" : "opacity-0"}`}
     >
-      <div className={`max-w-xl pl-12 transition-transform duration-700 ease-out lg:pl-20 ${show ? "translate-y-0" : "translate-y-3"}`}>
+      <div className={`max-w-xl pl-12 transition-transform duration-700 ease-out lg:pl-20 ${show ? "transform-none" : "[transform:translateY(0.75rem)]"}`}>
         <p className="text-xs font-semibold tracking-[0.2em] text-white/60 uppercase">Stai guardando</p>
         <h2 className="mt-3 text-4xl leading-tight font-bold text-balance text-white lg:text-5xl">{title}</h2>
         {subtitle && <p className="mt-2 text-lg text-white/80">{subtitle}</p>}
@@ -337,8 +345,81 @@ function PausedInfo({ title, subtitle, overview }) {
 
 function Toast({ children }) {
   return (
-    <div className="absolute top-16 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/10 bg-neutral-900/90 py-1.5 pr-1.5 pl-4 text-sm text-white shadow-xl backdrop-blur animate-in fade-in slide-in-from-top-3 duration-300">
+    <div data-tv-keep className="absolute inset-x-0 top-16 z-20 mx-auto flex w-fit items-center gap-3 rounded-full border border-white/10 bg-neutral-900/90 py-1.5 pr-1.5 pl-4 text-sm text-white shadow-xl backdrop-blur animate-in fade-in slide-in-from-top-3 duration-300">
       {children}
+    </div>
+  );
+}
+
+// TV remote over the player. Media keys always work; while the controls are
+// hidden the arrows seek 10 s, OK plays or pauses and up/down bring the
+// controls back, so the focus does not wander over invisible buttons.
+const KEY = { play: 415, pause: 19, stop: 413, rewind: 412, forward: 417 };
+function TvKeys({ player, onStop }) {
+  useEffect(() => {
+    // after show(): the button becomes focusable once the controls are visible
+    const focusPlay = () =>
+      setTimeout(() => document.querySelector(".popfilm-player .vds-play-button")?.focus({ preventScroll: true }), 50);
+    const show = (p) => {
+      p.controls.show();
+      if (!p.paused) p.controls.hide(); // after controlsDelay
+    };
+    const onKey = (e) => {
+      const p = player.current;
+      if (!p) return;
+      const k = e.keyCode;
+      const take = () => (e.preventDefault(), e.stopPropagation());
+      const seek = (s) => {
+        p.currentTime = Math.max(0, p.currentTime + s);
+        show(p);
+      };
+      if (k === KEY.play) return take(), p.play(), show(p);
+      if (k === KEY.pause) return take(), p.pause(), show(p);
+      if (k === KEY.rewind) return take(), seek(-10);
+      if (k === KEY.forward) return take(), seek(10);
+      if (k === KEY.stop) return take(), p.pause(), onStop();
+      // with the focus on a visible control, the arrows and OK are norigin's
+      const a = document.activeElement;
+      if (a?.closest("[data-tv-keep], [data-tv-modal], [role='dialog'], [role='menu']")) return;
+      if (p.state.controlsVisible && a?.closest(".vds-controls")) return;
+      // the controls come back with the focus on play/pause
+      if (k === 37 || k === 39) take(), seek(k === 39 ? 10 : -10), focusPlay();
+      else if (k === 13) take(), p.paused ? p.play() : p.pause(), show(p), focusPlay();
+      else if (k === 38 || k === 40) take(), show(p), focusPlay();
+    };
+    // the app went to the background (Home button, another app)
+    const onHidden = () => document.hidden && player.current?.pause();
+    window.addEventListener("keydown", onKey, true);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, [player, onStop]);
+  return null;
+}
+
+function ResumePrompt({ at, onResume, onRestart }) {
+  return (
+    <div
+      data-tv-modal
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tv-resume"
+      // Indietro (sent as Escape) just keeps playing from where it was
+      onKeyDown={(e) => e.key === "Escape" && onResume()}
+      className="absolute inset-0 z-30 grid place-items-center bg-black/70">
+      <div className="flex flex-col items-center gap-8 text-center text-white">
+        <h2 id="tv-resume" className="text-4xl font-bold">Riprendere da {fmt(at)}?</h2>
+        <div className="flex gap-6">
+          <button type="button" data-tv-default onClick={onResume} className="h-16 rounded-full bg-white px-10 text-2xl font-semibold text-black">
+            Riprendi
+          </button>
+          <button type="button" onClick={onRestart} className="h-16 rounded-full bg-white/15 px-10 text-2xl font-semibold ring-1 ring-white/25">
+            Ricomincia
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -358,6 +439,7 @@ export default function Player({
   media,
   saveProgress = false,
   startTime = null,
+  subtitles = null,
 }) {
   const player = useRef(null);
   const resumeAt = useRef(null);
@@ -368,6 +450,9 @@ export default function Player({
   const [toast, setToast] = useState(null);
   const [episodesOpen, setEpisodesOpen] = useState(false);
   const closeEpisodes = useCallback(() => setEpisodesOpen(false), []);
+  const [failed, setFailed] = useState(false); // TV: the stream did not load
+  const [resume, setResume] = useState(null); // TV: "Riprendi" offer
+  const back = useBack(backHref);
 
   useEffect(() => {
     if (!toast) return;
@@ -388,8 +473,15 @@ export default function Player({
     return () => list.removeEventListener("add", dedupe);
   }, [server]);
 
-  if (!servers?.length)
-    return <Unavailable title={title} poster={poster} backHref={backHref} />;
+  if (!servers?.length || failed)
+    return (
+      <Unavailable
+        title={title}
+        poster={poster}
+        backHref={backHref}
+        onRetry={failed ? () => setFailed(false) : undefined}
+      />
+    );
 
   const switchServer = (i) => {
     resumeAt.current = player.current?.currentTime || null;
@@ -397,6 +489,7 @@ export default function Player({
   };
 
   const onFatal = () => {
+    if (isTV && servers.length < 2) return setFailed(true);
     if (failedOver.current || servers.length < 2) return;
     failedOver.current = true;
     const other = server === 0 ? 1 : 0;
@@ -414,6 +507,16 @@ export default function Player({
     }
     if (resumeChecked.current) return;
     resumeChecked.current = true;
+    // TV: vidstack restores the local position asynchronously, after canplay
+    // ponytail: fixed 400 ms wait, listen for vidstack's restore if it races
+    if (isTV && !startTime)
+      return setTimeout(() => {
+        const t = p.currentTime;
+        if (t > 10 && p.duration - t > 60) {
+          p.pause();
+          setResume(t);
+        }
+      }, 400);
     // the account's position wins over the one this browser stored locally
     const t = startTime ?? p.currentTime;
     if (t > 10 && p.duration - t > 60) {
@@ -429,10 +532,15 @@ export default function Player({
       ref={player}
       className="popfilm-player block size-full bg-black"
       title={fullTitle}
-      src={{ src: servers[server].src, type: "application/x-mpegurl" }}
+      src={{ src: servers[server].src, type: servers[server].type ?? "application/x-mpegurl" }}
       storage={`popfilm:${mediaKey}`}
       autoPlay
       playsInline
+      // TV: the controls stay 4 s after the last key
+      // and the remote is handled by TvKeys, not vidstack's keyboard shortcuts
+      {...(isTV && { controlsDelay: 4000, keyDisabled: true })}
+      // TV: webOS plays HLS natively; hls.js only when it cannot
+      preferNativeHLS={isTV}
       crossOrigin
       keyTarget="document"
       streamType="on-demand"
@@ -442,6 +550,9 @@ export default function Player({
     >
       <MediaProvider>
         {poster && <Poster className="vds-poster" src={poster} alt="" />}
+        {subtitles?.map((t) => (
+          <Track key={t.src} src={t.src} kind="subtitles" label={t.label} lang={t.lang} default={t.default} />
+        ))}
       </MediaProvider>
 
       <DefaultVideoLayout
@@ -483,6 +594,22 @@ export default function Player({
         }}
       />
 
+      {isTV && <TvKeys player={player} onStop={back} />}
+      {resume !== null && (
+        <ResumePrompt
+          at={resume}
+          onResume={() => {
+            player.current.currentTime = resume;
+            player.current.play();
+            setResume(null);
+          }}
+          onRestart={() => {
+            player.current.currentTime = 0;
+            player.current.play();
+            setResume(null);
+          }}
+        />
+      )}
       {toast && (
         <Toast>
           <span>{toast.text}</span>

@@ -86,9 +86,9 @@ async function page({ params }) {
   const userId = session?.user?.id;
 
   const [stream, meta, startTime] = await Promise.all([
-    getStreamUrl({ type, id: tmdbId, season: s, episode: e })
-      // logged so a provider failure is visible in the Vercel logs
-      .catch((err) => (console.error("stream unavailable:", err.message), null)),
+      getStreamUrl({ type, id: tmdbId, season: s, episode: e })
+          // logged so a provider failure is visible in the Vercel logs
+          .catch((err) => (console.error("stream unavailable:", err.message), null)),
     (type === "tv" ? tvMeta(tmdbId, Number(s), Number(e)) : movieMeta(tmdbId))
       // metadata is cosmetic: the video still plays without it
       .catch(() => ({ title: "", backHref: "/" })),
@@ -105,6 +105,7 @@ async function page({ params }) {
       servers={stream?.servers}
       thumbnails={stream?.thumbnails}
       creditsAt={stream?.creditsAt}
+      subtitles={stream?.subtitles}
       {...meta}
     />
   );
