@@ -46,7 +46,14 @@ export function verifyHlsUrl(raw, exp, sig) {
 // rejects a Referer from our origin: playlists and the AES key must be fetched
 // server-side. CDN segments are left untouched so video never passes from Vercel.
 export function rewritePlaylist(text, baseUrl, sign = signHlsUrl) {
-  const signed = text.replace(
+  // DO NOT REMOVE OR "SIMPLIFY": without this the TV build plays nothing.
+  // vixsrc puts FORCED on AUDIO too; RFC 8216 allows it only on SUBTITLES and
+  // native HLS (Chrome's parser: kConflictingMediaAttributes) rejects the whole master.
+  // Verified 2026-12-19 in Chrome with movie 550 and tv 1396/1/1; guarded by
+  // src/lib/vixsrc.test.mjs. Change it only after replaying both on native HLS.
+  const signed = text
+    .replace(/^#EXT-X-MEDIA:(?!.*TYPE=SUBTITLES).*$/gm, (line) => line.replace(/,FORCED=\w+/, ""))
+    .replace(
     /https:\/\/vixsrc\.to\/(?:playlist|storage)\/[^\s"'<>]+/g,
     (raw) => {
       try {

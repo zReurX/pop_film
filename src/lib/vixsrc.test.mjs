@@ -1,6 +1,7 @@
 // Run with: node src/lib/vixsrc.test.mjs
 import assert from "node:assert/strict";
 import { lastDialogueEnd, parseThumbnailsVtt } from "./vixsrc.js";
+import { rewritePlaylist } from "./hlsProxy.js";
 
 const subs = [
   "WEBVTT",
@@ -29,3 +30,14 @@ assert.equal(b.startTime, 3723.5);
 assert.deepEqual(b.coords, { x: 360, y: 101 });
 assert.equal(parseThumbnailsVtt("WEBVTT\n", "https://x.example/").length, 0);
 console.log("vixsrc thumbnails + credits: ok");
+
+// FORCED is only legal on SUBTITLES: Chrome native HLS rejects the master otherwise
+const master = [
+  '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Italian",DEFAULT=YES,AUTOSELECT=YES,FORCED=NO,LANGUAGE="ita",URI="a.m3u8"',
+  '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="Italian",DEFAULT=NO,AUTOSELECT=NO,FORCED=NO,LANGUAGE="ita",URI="s.m3u8"',
+].join("\n");
+const [audio, subsLine] = rewritePlaylist(master, "https://vixsrc.to/playlist/1", (u) => u).split("\n");
+assert.ok(!audio.includes("FORCED"), audio);
+assert.ok(audio.includes('AUTOSELECT=YES,LANGUAGE="ita"'), audio);
+assert.ok(subsLine.includes("FORCED=NO"), subsLine);
+console.log("hls master FORCED: ok");
