@@ -1,0 +1,19 @@
+# One unit, two instances: popfilm@web and popfilm@tv (see deploy/update.sh for the setup)
+[Unit]
+Description=PopFilm (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=popfilm
+WorkingDirectory=/opt/popfilm/current/%i
+Environment=NODE_ENV=production
+# one file for both: the variables of .env.example, HOSTNAME, and PORT_web / PORT_tv
+EnvironmentFile=/etc/popfilm/popfilm.env
+# %i is web or tv: PORT=$PORT_web or PORT=$PORT_tv ($$ is a literal $ for systemd)
+ExecStart=/bin/sh -c 'PORT=$$PORT_%i exec /usr/bin/node server.js'
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

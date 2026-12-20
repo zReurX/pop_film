@@ -1,0 +1,52 @@
+# Push a tag (git tag v1.2.0 && git push origin v1.2.0): builds web + TV and attaches
+# popfilm-linux-arm64.tar.gz to a GitHub Release. The Raspberry installs it with deploy/update.sh.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # arm64 like the Raspberry: bcrypt's native binary must match the machine that runs it
+    runs-on: ubuntu-24.04-arm
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
+      # no AUTH_SECRET: only the running server signs sessions, it lives in /etc/popfilm/popfilm.env
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # once per release, not once per build (package.json's "build" does it each time)
+      - run: npx prisma migrate deploy
+      - run: npx prisma generate --no-engine
+
+      - name: Build web and TV
+        run: |
+          build() { # $1 = folder in the archive, NEXT_PUBLIC_TV decides which app
+            rm -rf .next
+            npx next build
+            node tv-css.mjs
+            mkdir -p "dist/$1/.next"
+            cp -r .next/standalone/. "dist/$1/"
+            rm -f "dist/$1"/.env* # Next copies .env files in: secrets stay on the Raspberry
+            cp -r .next/static "dist/$1/.next/static"
+            if [ -d public ]; then cp -r public "dist/$1/public"; fi
+          }
+          NEXT_PUBLIC_TV= build web
+          NEXT_PUBLIC_TV=1 build tv
+          # deploy/ and webos/ too: the Raspberry sets itself up and installs the TV app from the archive
+          cp -r deploy dist/deploy
+          mkdir dist/webos && cp webos/*.html webos/*.json webos/*.png dist/webos/
+          tar -czf popfilm-linux-arm64.tar.gz -C dist web tv deploy webos
+
+      - run: gh release create "$GITHUB_REF_NAME" popfilm-linux-arm64.tar.gz --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

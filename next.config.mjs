@@ -9,6 +9,8 @@ const tvTranspile = ["@vidstack/react", "media-captions", "next-auth", "@auth/co
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Raspberry: .next/standalone is a server.js with only the node_modules it needs (see deploy/)
+  output: "standalone",
   images: {
     // TMDB resizes on its CDN: see src/lib/loaderImage.js
     loader: "custom",
