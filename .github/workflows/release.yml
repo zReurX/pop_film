@@ -11,15 +11,16 @@ permissions:
 
 jobs:
   release:
-    # arm64 like the Raspberry: bcrypt's native binary must match the machine that runs it
+    # arm64 like the Raspberry: native modules in the build (sharp) must match the machine that runs it
     runs-on: ubuntu-24.04-arm
+    environment: Production # where DATABASE_URL and TMDB_API_TOKEN are
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       TMDB_API_TOKEN: ${{ secrets.TMDB_API_TOKEN }}
       # no AUTH_SECRET: only the running server signs sessions, it lives in /etc/popfilm/popfilm.env
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
