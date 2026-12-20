@@ -27,7 +27,7 @@ jobs:
       - run: npm ci
       # once per release, not once per build (package.json's "build" does it each time)
       - run: npx prisma migrate deploy
-      - run: npx prisma generate --no-engine
+      - run: npx prisma generate
 
       - name: Build web and TV
         run: |
